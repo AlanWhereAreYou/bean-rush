@@ -111,8 +111,12 @@ body{background:#e9b44c}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 #bar{height:106px}
 #bar>svg{width:19%;max-width:76px;height:84px}
+#brew .cell{overflow:hidden}
+#brew .spout::after{content:"";position:absolute;left:-100px;right:-100px;top:-9px;bottom:-13px}
+#brew .cup.sel{outline:0}
+#brew .cell:has(.cup.sel)::after{content:"";position:absolute;left:0;right:0;top:74px;bottom:0;border:4px solid #ffd166;background:#ffd1662b;border-radius:4px 4px 10px 10px;pointer-events:none}
 </style>
-<header style="display:flex;justify-content:space-between;align-items:center"><h1>Bean Rush</h1><div style="font-size:13px;text-align:center"><b id="time" style="font-size:18px">2:00</b><br><span id="score">Score: 0</span> · <span id="fails">Failures: 0</span></div><button id="again" style="flex:none;padding:6px 12px">↻ Restart</button></header>
+<header style="display:flex;justify-content:space-between;align-items:center"><h1>Bean Rush<small id="ver" style="display:block;font:11px system-ui;opacity:.6"></small></h1><div style="font-size:13px;text-align:center"><b id="time" style="font-size:18px">2:00</b><br><span id="score">Score: 0</span> · <span id="fails">Failures: 0</span></div><button id="again" style="flex:none;padding:6px 12px">↻ Restart</button></header>
 <nav><button style="touch-action:none;-webkit-touch-callout:none">Orders (hold)</button></nav>
 <div id="view"><div id="track"><div class="grid" id="orders"></div><div class="grid" id="brew"></div></div></div>
 <div id="bar"><button id="go">Start shift</button></div>
@@ -305,10 +309,15 @@ for(let i=0;i<6;i++){
  };
  cell(i).querySelector('.bin').onclick=e=>{
   e.stopPropagation();
+  // phones can snap a near miss onto a button, so check where the finger really landed
+  const q=e.currentTarget.getBoundingClientRect();
+  if(e.detail&&(down.x<q.left||down.x>q.right||down.y<q.top||down.y>q.bottom))return;
   const o=orders[i];if(!o)return;
   fail(fails+1);reset(i);
  };
- cell(i).onclick=()=>{
+ cell(i).onclick=e=>{
+  const r=cell(i).querySelector('.bin').getBoundingClientRect(),m=10;
+  if(e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m)return;
   const o=orders[i];
   if(o&&o.state!=='done'&&o.state!=='over')select(sel===i?null:i);
  };
@@ -348,5 +357,9 @@ function fit(){
  const b=document.body;b.style.zoom=1;b.style.height='auto';
  b.style.zoom=Math.min(1,innerHeight/(b.offsetHeight+2));
 }
-addEventListener('resize',fit);fit();
+addEventListener('resize',fit);const VERSION='1.0.1';
+var down={x:0,y:0};
+addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}},true);
+document.getElementById('ver').textContent='v'+VERSION;
+fit();
 </script>
