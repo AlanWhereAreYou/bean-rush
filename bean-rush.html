@@ -31,7 +31,7 @@ body {
   -webkit-user-select: none;
 }
 header { display: flex; justify-content: space-between; align-items: center; }
-h1 { font: 700 24px Georgia, serif; }
+h1 { font: 700 20px Georgia, serif; }
 #version { display: block; font: 11px system-ui; opacity: .6; }
 #stats { font-size: 13px; text-align: center; }
 #time { font-size: 18px; }
@@ -44,7 +44,7 @@ button {
   color: var(--ink);
 }
 #restart { flex: none; padding: 6px 12px; }
-nav { display: flex; }
+nav { display: flex; margin-inline: -1px; }
 #orders-control { flex: 1; touch-action: none; -webkit-touch-callout: none; }
 #view { flex: 1; min-height: 570px; overflow: hidden; }
 #track { display: flex; width: 200%; height: 100%; transition: transform .25s; }
@@ -56,21 +56,31 @@ nav { display: flex; }
 #brew .cell {
   overflow: hidden;
   justify-content: flex-start;
-  padding-top: 4px;
   border-radius: 10px;
   background: #3d3966;
   box-shadow: inset 0 -8px 0 #8d89bd;
   color: #fff;
 }
 #brew .cell::before { content: ""; position: absolute; inset: 0 0 auto; height: 74px; background: #8d89bd; border-radius: 10px 10px 4px 4px; box-shadow: inset 0 -6px 0 #6c679c; }
-#brew .cell.selected::after { content: ""; position: absolute; inset: 74px 0 0; border: 4px solid #ffd166; border-radius: 4px 4px 10px 10px; background: #ffd1662b; pointer-events: none; }
+#brew .cell.selected::after { content: ""; position: absolute; inset: 92px 0 0; border: 4px solid #ffd166; border-radius: 4px 4px 10px 10px; background: #ffd1662b; pointer-events: none; }
 .spout {
   position: relative;
   z-index: 1;
   flex: none;
+  width: 100%;
+  height: 92px;
+  margin-bottom: -26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.spout-face {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
   width: 62px;
   height: 62px;
-  padding: 0;
   border: 5px solid #bdb9dd;
   border-radius: 50%;
   background: #242140;
@@ -78,13 +88,13 @@ nav { display: flex; }
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
 }
-.spout::after { content: ""; position: absolute; left: -100px; right: -100px; top: -9px; bottom: -13px; }
-.spout:disabled, .bin:disabled { opacity: .35; }
-.spout:active { transform: translateY(2px); }
+.spout:disabled .spout-face { opacity: .35; }
+.spout:active .spout-face { transform: translate(-50%, 2px); }
 .spout svg { width: 32px; height: 32px; }
-.spout.ok, .spout.done { background: #3fa34d; }
-.spout.over { background: #b3261e; }
+.spout.ok .spout-face, .spout.done .spout-face { background: #3fa34d; }
+.spout.over .spout-face { background: #b3261e; }
 .head {
   flex: none;
   width: 100px;
@@ -111,13 +121,15 @@ nav { display: flex; }
 .cup span { position: absolute; inset: 8px 0 2px; z-index: 3; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1px; line-height: 1; }
 .cup b { font-size: 15px; color: #17352e; text-shadow: 0 0 2px #fff, 0 0 2px #fff; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
 .cup.large b { font-size: 19px; }
-.bin { position: absolute; right: 4px; bottom: 14px; width: 44px; height: 44px; padding: 0; background: #fff; color: #17352e; font-size: 22px; }
+.trash-indicator { display: none; position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); padding: 4px; border-radius: 6px; background: #fff; font-size: 24px; line-height: 1; pointer-events: none; }
+.cup.invalid .trash-indicator { display: block; }
 #bar { position: relative; flex: none; height: 106px; padding: 4px; display: flex; justify-content: space-around; align-items: flex-end; background: #7a4b2a; border-bottom: 10px solid #54311a; border-radius: 6px; color: #2d2a4a; }
 #bar > svg { width: 19%; max-width: 76px; height: 84px; padding: 3px; border-radius: 12px; background: #fff; cursor: pointer; }
 #bar > svg:active { transform: translateY(3px); }
 #start { position: absolute; left: 25%; right: 25%; top: 26px; height: 44px; z-index: 1; background: var(--ink); color: var(--button-text); }
 #start.win { position: fixed; left: 8%; right: 8%; top: 50%; transform: translateY(-50%); max-width: 420px; height: auto; margin: auto; padding: 28px 16px; z-index: 20; white-space: pre-line; font: 700 24px/1.7 Georgia, serif; color: #fff; background: linear-gradient(135deg, #c2255c, #6a3fb5); border: 5px solid #ffd166; border-radius: 22px; box-shadow: 0 0 0 100vmax #0008; }
 .toast { position: absolute; left: 50%; top: 45%; z-index: 5; padding: 6px 14px; border-radius: 20px; background: #1d7a3a; color: #fff; font: 700 24px system-ui; pointer-events: none; animation: up .9s forwards; }
+.tap-dot { position: fixed; z-index: 100; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: #e51e52; box-shadow: 0 0 2px #000; transform: translate(-50%, -50%); pointer-events: none; }
 .confetti { position: fixed; top: -12px; width: 8px; height: 13px; z-index: 30; pointer-events: none; animation: fall 2.4s ease-in forwards; }
 @keyframes up { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -40px); opacity: 0; } }
 @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
@@ -126,7 +138,7 @@ nav { display: flex; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v1.0.1</small></h1>
+  <h1>Bean Rush<small id="version">v1.0.2</small></h1>
   <div id="stats"><b id="time">2:00</b><br><span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span></div>
   <button id="restart" type="button">↻ Restart</button>
 </header>
@@ -142,7 +154,6 @@ const state = {
   score: 0, failures: 0, playing: false, end: 0, orderTimer: null
 };
 const stations = [];
-let pointerStart = null;
 let gestureStart = null;
 let lastFrame = performance.now();
 
@@ -163,15 +174,13 @@ function makeStations() {
   for (let i = 0; i < 6; i++) {
     $('orders').insertAdjacentHTML('beforeend', '<div class="cell"></div>');
     $('brew').insertAdjacentHTML('beforeend', `<div class="cell">
-      <button class="spout" type="button" aria-label="Brew" disabled></button>
+      <button class="spout" type="button" aria-label="Brew" disabled><span class="spout-face"></span></button>
       <div class="head"></div><div class="slot"></div>
-      <button class="bin" type="button" aria-label="Throw away" disabled>🗑️</button>
     </div>`);
     const cell = $('brew').lastElementChild;
     stations.push({
       cell, order: $('orders').lastElementChild,
-      spout: cell.querySelector('.spout'), slot: cell.querySelector('.slot'),
-      bin: cell.querySelector('.bin')
+      spout: cell.querySelector('.spout'), slot: cell.querySelector('.slot')
     });
     cell.addEventListener('click', event => handleStationClick(i, event));
   }
@@ -181,13 +190,13 @@ function addOrder() {
   const index = state.orders.indexOf(null);
   if (index < 0) return;
   const [name, icon] = choose(FL);
-  const order = { name, icon, shots: choose([1, 2]), size: choose(['small', 'large']), elapsed: 0, status: 'idle', additions: {} };
+  const order = { name, icon, shots: choose([1, 2]), size: choose(['small', 'large']), elapsed: 0, status: 'idle', wrong: false, additions: {} };
   state.orders[index] = order;
   stations[index].order.innerHTML = `<div class="icons" role="img" aria-label="${name}">${icon.repeat(order.shots)}</div>
     <div>${name}</div><b>${order.shots === 1 ? 'Single' : 'Double'}, ${order.size}</b>`;
   const mark = order.size === 'large' ? 20 / 23 : 10 / 13;
   stations[index].slot.innerHTML = `<button class="cup ${order.size}" type="button" aria-label="${order.size} cup" aria-pressed="false">
-    <s></s><div class="body"><div class="in"><i></i><em></em><u style="bottom:${mark * 100}%"></u></div></div><span></span></button>`;
+    <s></s><div class="body"><div class="in"><i></i><em></em><u style="bottom:${mark * 100}%"></u></div></div><span></span><div class="trash-indicator" aria-hidden="true">🗑️</div></button>`;
   renderStation(index);
 }
 
@@ -199,13 +208,14 @@ function renderStation(index) {
   station.spout.disabled = !order;
   station.spout.className = `spout ${status}`;
   station.spout.setAttribute('aria-label', labels[status]);
-  station.spout.innerHTML = { idle: drops, brew: '', ok: 'ok', done: '✓', over: '✕' }[status];
-  station.bin.disabled = !order || status === 'done' || status === 'over';
+  station.spout.querySelector('.spout-face').innerHTML = { idle: drops, brew: '', ok: 'ok', done: '✓', over: '✕' }[status];
   station.cell.classList.toggle('selected', state.selected === index && !!order);
   const cup = station.slot.querySelector('.cup');
   if (!cup) return;
   cup.classList.toggle('pour', status === 'brew' || status === 'ok');
   cup.classList.toggle('lid', status === 'done');
+  cup.classList.toggle('invalid', order.wrong);
+  cup.setAttribute('aria-label', order.wrong ? `Throw away ${order.size} cup` : `${order.size} cup`);
   cup.setAttribute('aria-pressed', state.selected === index);
   cup.style.setProperty('--p', Math.min(1, order.elapsed / (brewTime(order) + 3)));
   cup.querySelector('span').innerHTML = FL.filter(([name]) => order.additions[name])
@@ -226,35 +236,36 @@ function brewTime(order) {
   return order.size === 'large' ? 20 : 10;
 }
 
+function correctFlavors(order) {
+  return FL.every(([name]) =>
+    (order.additions[name] || 0) === (name === order.name && name !== 'No flavor' ? order.shots : 0));
+}
+
+function invalidateOrder(index) {
+  const order = state.orders[index];
+  if (order.wrong) return;
+  order.wrong = true;
+  if (state.selected === index) state.selected = null;
+  countFailure();
+  renderStation(index);
+}
+
 function handleStationClick(index, event) {
-  const station = stations[index];
   const order = state.orders[index];
   if (!order) return;
   if (event.target.closest('.spout')) {
     if (order.status === 'ok') return finishOrder(index, true);
     if (order.status === 'idle' || order.status === 'brew') {
+      if (order.status === 'idle' && !correctFlavors(order)) invalidateOrder(index);
       order.status = order.status === 'brew' ? 'idle' : order.elapsed >= brewTime(order) ? 'ok' : 'brew';
       renderStation(index);
       if (order.status !== 'idle') pourSound();
     }
     return;
   }
-  if (event.target.closest('.bin')) {
-    const rect = station.bin.getBoundingClientRect();
-    if (event.detail && pointerStart && !inside(pointerStart.x, pointerStart.y, rect)) return;
-    if (!station.bin.disabled) {
-      countFailure();
-      resetOrder(index);
-    }
-    return;
-  }
-  const rect = station.bin.getBoundingClientRect();
-  if (inside(event.clientX, event.clientY, rect, 10)) return;
-  if (order.status !== 'done' && order.status !== 'over') selectStation(index);
-}
-
-function inside(x, y, rect, margin = 0) {
-  return x > rect.left - margin && x < rect.right + margin && y > rect.top - margin && y < rect.bottom + margin;
+  if (order.status === 'done' || order.status === 'over') return;
+  if (order.wrong) return resetOrder(index);
+  selectStation(index);
 }
 
 function addFlavor(index) {
@@ -263,6 +274,7 @@ function addFlavor(index) {
   if (!order || order.elapsed > 0 || order.status !== 'idle') return;
   const name = FL[index][0];
   order.additions[name] = Math.min(3, (order.additions[name] || 0) + 1);
+  if (name !== order.name || order.additions[name] > order.shots) return invalidateOrder(state.selected);
   renderStation(state.selected);
 }
 
@@ -275,19 +287,19 @@ function resetOrder(index) {
   const order = state.orders[index];
   order.elapsed = 0;
   order.status = 'idle';
+  order.wrong = false;
   order.additions = {};
   renderStation(index);
 }
 
 function finishOrder(index, inTime) {
   const order = state.orders[index];
-  const correct = inTime && FL.every(([name]) =>
-    (order.additions[name] || 0) === (name === order.name && name !== 'No flavor' ? order.shots : 0));
+  const correct = inTime && !order.wrong && correctFlavors(order);
   order.status = correct ? 'done' : 'over';
   if (correct) {
     $('score').textContent = `Score: ${++state.score}`;
     showToast(index);
-  } else {
+  } else if (!order.wrong) {
     countFailure();
   }
   if (state.selected === index) state.selected = null;
@@ -512,7 +524,12 @@ $('bar').addEventListener('keydown', event => {
   }
 });
 addEventListener('pointerdown', event => {
-  pointerStart = { x: event.clientX, y: event.clientY };
+  const dot = document.createElement('div');
+  dot.className = 'tap-dot';
+  dot.style.left = `${event.clientX}px`;
+  dot.style.top = `${event.clientY}px`;
+  document.documentElement.append(dot);
+  setTimeout(() => dot.remove(), 700);
   clickSound();
 }, true);
 addEventListener('pointerdown', event => {

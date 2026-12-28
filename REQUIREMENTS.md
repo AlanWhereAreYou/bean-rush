@@ -1,5 +1,7 @@
 # Bean Rush Requirements
 
+Applies to `bean-rush.html`.
+
 ## Shift
 - Run each shift for two minutes.
 - Show the remaining time, score, and failures.
@@ -14,20 +16,25 @@
 - Show each order's flavor, quantity, and cup size.
 
 ## Brewing
-- Select one cup at a time to add flavor.
-- Allow up to three additions of each flavor before brewing.
+- Give each station two click areas: pour and drink.
+- Select one drink at a time to add flavor.
+- Mark the drink wrong immediately for an incorrect or excess flavor.
+- Mark the drink wrong if pouring starts before its flavors are correct.
+- Count a wrong drink as one failure and show a trash icon over its cup.
+- Allow wrong drinks to continue brewing while showing the trash icon.
 - Start, pause, and resume brewing with the station button.
 - Brew small cups for 10 seconds and large cups for 20 seconds.
 - Finish within three seconds after the cup is ready.
 - Award one point when the brew and flavor match the order.
-- Count overbrewing, incorrect flavor, and discarded drinks as failures.
-- Reset failed or discarded drinks so the order can be retried.
-- Ignore cup-selection taps within 10 pixels of the discard button.
+- Automatically reset overbrewed drinks; count a failure only if not already counted.
+- Stop and reset discarded drinks without counting another failure.
 
 ## Controls and feedback
+- Display the version and increment it with each commit.
 - Hold the orders button to view orders; release it to return to brewing.
 - Allow horizontal swipes or arrow keys to switch views.
 - Support mouse, touch, and keyboard controls.
 - Show brewing progress, selection, completion, and failure states.
+- Show a temporary dot at each pointer press for debugging.
 - Play sounds for taps, brewing, success, failure, and shift completion.
 - Fit the game to the screen and support light and dark themes.
