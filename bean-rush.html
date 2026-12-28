@@ -130,7 +130,6 @@ nav { display: flex; margin-inline: -1px; }
 #start { position: absolute; left: 25%; right: 25%; top: 26px; height: 44px; z-index: 1; background: var(--ink); color: var(--button-text); }
 #start.win { position: fixed; left: 8%; right: 8%; top: 50%; transform: translateY(-50%); max-width: 420px; height: auto; margin: auto; padding: 28px 16px; z-index: 20; white-space: pre-line; font: 700 24px/1.7 Georgia, serif; color: #fff; background: linear-gradient(135deg, #c2255c, #6a3fb5); border: 5px solid #ffd166; border-radius: 22px; box-shadow: 0 0 0 100vmax #0008; }
 .toast { position: absolute; left: 50%; top: 45%; z-index: 5; padding: 6px 14px; border-radius: 20px; background: #1d7a3a; color: #fff; font: 700 24px system-ui; pointer-events: none; animation: up .9s forwards; }
-.tap-dot { position: fixed; z-index: 100; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; background: #e51e52; box-shadow: 0 0 2px #000; transform: translate(-50%, -50%); pointer-events: none; }
 .confetti { position: fixed; top: -12px; width: 8px; height: 13px; z-index: 30; pointer-events: none; animation: fall 2.4s ease-in forwards; }
 @keyframes up { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -40px); opacity: 0; } }
 @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
@@ -139,7 +138,7 @@ nav { display: flex; margin-inline: -1px; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v1.0.3</small></h1>
+  <h1>Bean Rush<small id="version">v1.0.4</small></h1>
   <div id="stats"><b id="time">2:00</b><br><span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span></div>
   <button id="restart" type="button">↻ Restart</button>
 </header>
@@ -564,22 +563,14 @@ document.addEventListener('click', event => {
   event.preventDefault();
   event.stopPropagation();
 }, true);
-addEventListener('pointerdown', event => {
-  const dot = document.createElement('div');
-  dot.className = 'tap-dot';
-  dot.style.left = `${event.clientX}px`;
-  dot.style.top = `${event.clientY}px`;
-  document.documentElement.append(dot);
-  setTimeout(() => dot.remove(), 700);
-  clickSound();
-}, true);
+addEventListener('pointerdown', clickSound, true);
 addEventListener('pointerdown', event => {
   gestureStart = { x: event.clientX, y: event.clientY };
 });
 addEventListener('pointerup', event => {
   if (!gestureStart) return;
   const dx = event.clientX - gestureStart.x;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - gestureStart.y)) showScreen(1 - state.screen);
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - gestureStart.y)) showScreen(dx > 0 ? 0 : 1);
   gestureStart = null;
 });
 addEventListener('pointercancel', () => { gestureStart = null; });

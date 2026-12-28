@@ -32,10 +32,9 @@ Applies to `bean-rush.html`.
 ## Controls and feedback
 - Display the version and increment it with each commit.
 - Hold the orders button to view orders; release it to return to brewing.
-- Allow horizontal swipes or arrow keys to switch views.
+- Swipe right for orders and left for brewing; arrow keys also switch views.
 - Support mouse, touch, and keyboard controls.
 - Accept small finger movements during taps without breaking swipes.
 - Show brewing progress, selection, completion, and failure states.
-- Show a temporary dot at each pointer press for debugging.
 - Play sounds for taps, brewing, success, failure, and shift completion.
 - Fit the game to the screen and support light and dark themes.
