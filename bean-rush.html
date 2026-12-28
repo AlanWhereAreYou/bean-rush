@@ -45,7 +45,7 @@ button {
 }
 #restart { flex: none; padding: 6px 12px; }
 nav { display: flex; margin-inline: -1px; }
-#orders-control { flex: 1; touch-action: none; -webkit-touch-callout: none; }
+#orders-control { flex: 1; touch-action: manipulation; }
 #view { flex: 1; min-height: 570px; overflow: hidden; }
 #track { display: flex; width: 200%; height: 100%; transition: transform .25s; }
 .grid { width: 50%; display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 8px; padding: 0 2px; }
@@ -138,11 +138,11 @@ nav { display: flex; margin-inline: -1px; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v1.0.4</small></h1>
+  <h1>Bean Rush<small id="version">v1.0.5</small></h1>
   <div id="stats"><b id="time">2:00</b><br><span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span></div>
   <button id="restart" type="button">↻ Restart</button>
 </header>
-<nav><button id="orders-control" type="button">Orders (hold)</button></nav>
+<nav><button id="orders-control" type="button">Orders</button></nav>
 <main id="view"><div id="track"><div class="grid" id="orders"></div><div class="grid" id="brew"></div></div></main>
 <div id="bar"><button id="start" type="button">Start shift</button></div>
 <script>
@@ -154,7 +154,6 @@ const state = {
   score: 0, failures: 0, playing: false, end: 0, orderTimer: null
 };
 const stations = [];
-let gestureStart = null;
 let lastFrame = performance.now();
 
 function choose(values) {
@@ -230,6 +229,7 @@ function selectStation(index) {
 function showScreen(index) {
   state.screen = index;
   $('track').style.transform = `translateX(${-50 * index}%)`;
+  $('orders-control').textContent = index === 1 ? 'Orders' : 'Brew';
 }
 
 function brewTime(order) {
@@ -553,9 +553,10 @@ document.addEventListener('pointerup', event => {
   else addFlavor(touch.flavor);
 }, true);
 document.addEventListener('pointercancel', event => activeTouches.delete(event.pointerId), true);
-// Touch actions run on pointer-up, so suppress the corresponding compatibility click.
+// Touch actions run on pointer-up. A real mouse or pen pointer-down clears these records;
+// a compatibility click may incorrectly report its pointer type as "mouse" on iOS.
 document.addEventListener('click', event => {
-  if (event.detail === 0 || event.pointerType === 'mouse') return;
+  if (event.detail === 0) return;
   const owner = event.target.closest('#brew .cell, #bar > svg[data-flavor]');
   const index = recentTouches.findIndex(item => item.owner === owner && performance.now() - item.time < 1000);
   if (index < 0) return;
@@ -564,35 +565,10 @@ document.addEventListener('click', event => {
   event.stopPropagation();
 }, true);
 addEventListener('pointerdown', clickSound, true);
-addEventListener('pointerdown', event => {
-  gestureStart = { x: event.clientX, y: event.clientY };
-});
-addEventListener('pointerup', event => {
-  if (!gestureStart) return;
-  const dx = event.clientX - gestureStart.x;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - gestureStart.y)) showScreen(dx > 0 ? 0 : 1);
-  gestureStart = null;
-});
-addEventListener('pointercancel', () => { gestureStart = null; });
 addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') showScreen(1 - state.screen);
 });
-const ordersControl = $('orders-control');
-ordersControl.addEventListener('pointerdown', event => {
-  event.stopPropagation();
-  ordersControl.setPointerCapture(event.pointerId);
-  showScreen(0);
-});
-ordersControl.addEventListener('pointerup', event => { event.stopPropagation(); showScreen(1); });
-ordersControl.addEventListener('pointercancel', () => showScreen(1));
-ordersControl.addEventListener('lostpointercapture', () => showScreen(1));
-ordersControl.addEventListener('contextmenu', event => event.preventDefault());
-ordersControl.addEventListener('keydown', event => {
-  if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); showScreen(0); }
-});
-ordersControl.addEventListener('keyup', event => {
-  if (event.key === ' ' || event.key === 'Enter') showScreen(1);
-});
+$('orders-control').addEventListener('click', () => showScreen(1 - state.screen));
 document.addEventListener('visibilitychange', () => { if (document.hidden) brewingSound(false); });
 function fit() {
   document.body.style.zoom = 1;
