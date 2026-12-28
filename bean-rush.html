@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bean Rush</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #17352e;
+  --button-text: #e6efe9;
+  --page: #e9b44c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ink: #e6f3ec; --button-text: #10231e; --page: #3d2f1c; }
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  max-width: 520px;
+  margin: auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font: 700 24px Georgia, serif; }
+#version { display: block; font: 11px system-ui; opacity: .6; }
+#stats { font-size: 13px; text-align: center; }
+#time { font-size: 18px; }
+button {
+  font: 700 15px system-ui;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+}
+#restart { flex: none; padding: 6px 12px; }
+nav { display: flex; }
+#orders-control { flex: 1; touch-action: none; -webkit-touch-callout: none; }
+#view { flex: 1; min-height: 570px; overflow: hidden; }
+#track { display: flex; width: 200%; height: 100%; transition: transform .25s; }
+.grid { width: 50%; display: grid; grid-template: repeat(3, 1fr) / repeat(2, 1fr); gap: 8px; padding: 0 2px; }
+.cell { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+#orders .cell { justify-content: center; border: 4px solid #2d2a4a; border-radius: 12px; background: #fff; color: #2d2a4a; }
+.icons { font-size: 36px; line-height: 1.2; }
+#brew { padding: 6px; gap: 6px; border-radius: 14px; background: #2d2a4a; }
+#brew .cell {
+  overflow: hidden;
+  justify-content: flex-start;
+  padding-top: 4px;
+  border-radius: 10px;
+  background: #3d3966;
+  box-shadow: inset 0 -8px 0 #8d89bd;
+  color: #fff;
+}
+#brew .cell::before { content: ""; position: absolute; inset: 0 0 auto; height: 74px; background: #8d89bd; border-radius: 10px 10px 4px 4px; box-shadow: inset 0 -6px 0 #6c679c; }
+#brew .cell.selected::after { content: ""; position: absolute; inset: 74px 0 0; border: 4px solid #ffd166; border-radius: 4px 4px 10px 10px; background: #ffd1662b; pointer-events: none; }
+.spout {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border: 5px solid #bdb9dd;
+  border-radius: 50%;
+  background: #242140;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.spout::after { content: ""; position: absolute; left: -100px; right: -100px; top: -9px; bottom: -13px; }
+.spout:disabled, .bin:disabled { opacity: .35; }
+.spout:active { transform: translateY(2px); }
+.spout svg { width: 32px; height: 32px; }
+.spout.ok, .spout.done { background: #3fa34d; }
+.spout.over { background: #b3261e; }
+.head {
+  flex: none;
+  width: 100px;
+  height: 30px;
+  margin: 8px 0 6px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'%3E%3Crect x='2' y='3' width='32' height='7' rx='3.5' fill='%2315132a'/%3E%3Crect x='30' y='0' width='40' height='8' rx='2' fill='%23d8d6ea'/%3E%3Cpath d='M36 8h28l-5 8H41z' fill='%23bdb9dd'/%3E%3Cpath d='M47 13C41 14 38 18 38 25M53 13C59 14 62 18 62 25' fill='none' stroke='%23bdb9dd' stroke-width='10'/%3E%3Cg fill='%2315132a' stroke='%23eeedf8' stroke-width='1.5'%3E%3Cellipse cx='38' cy='25' rx='5' ry='2.6'/%3E%3Cellipse cx='62' cy='25' rx='5' ry='2.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.slot { height: 74px; display: flex; align-items: flex-end; }
+.cup { flex: none; position: relative; padding: 0; border: 0; border-radius: 0; background: none; overflow: visible; --p: 0; }
+.cup.small { width: 46px; height: 56px; }
+.cup.large { width: 56px; height: 72px; }
+.cup .body, .cup .in { position: absolute; clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%); }
+.cup .body { inset: 6px 2px 0; background: #fff; }
+.cup .in { inset: 2px 3px 3px; background: #fbe9df; }
+.cup::before { content: ""; position: absolute; left: -1px; right: -1px; top: 2px; height: 6px; border-radius: 3px; background: #fff; z-index: 1; }
+.cup.lid::after { content: ""; position: absolute; left: 7px; right: 7px; top: -6px; height: 9px; border-radius: 5px 5px 0 0; background: #fff; }
+.cup i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p) * 100%); background: #4a1c14; }
+.cup em { position: absolute; left: 0; right: 0; top: 30%; height: 36%; background: #fff; opacity: .18; }
+.cup u { position: absolute; right: 0; width: 45%; height: 2px; background: #c2255c; z-index: 1; }
+.cup s { display: none; position: absolute; left: calc(50% - 13.5px); width: 3px; background: #4a1c14; border-radius: 3px; box-shadow: 24px 0 0 #4a1c14; z-index: 2; }
+.cup.small s { top: -29px; height: calc(35px + (100% - 11px) * (1 - var(--p))); }
+.cup.large s { top: -13px; height: calc(19px + (100% - 11px) * (1 - var(--p))); }
+.cup.pour s { display: block; }
+.cup span { position: absolute; inset: 8px 0 2px; z-index: 3; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1px; line-height: 1; }
+.cup b { font-size: 15px; color: #17352e; text-shadow: 0 0 2px #fff, 0 0 2px #fff; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+.cup.large b { font-size: 19px; }
+.bin { position: absolute; right: 4px; bottom: 14px; width: 44px; height: 44px; padding: 0; background: #fff; color: #17352e; font-size: 22px; }
+#bar { position: relative; flex: none; height: 106px; padding: 4px; display: flex; justify-content: space-around; align-items: flex-end; background: #7a4b2a; border-bottom: 10px solid #54311a; border-radius: 6px; color: #2d2a4a; }
+#bar > svg { width: 19%; max-width: 76px; height: 84px; padding: 3px; border-radius: 12px; background: #fff; cursor: pointer; }
+#bar > svg:active { transform: translateY(3px); }
+#start { position: absolute; left: 25%; right: 25%; top: 26px; height: 44px; z-index: 1; background: var(--ink); color: var(--button-text); }
+#start.win { position: fixed; left: 8%; right: 8%; top: 50%; transform: translateY(-50%); max-width: 420px; height: auto; margin: auto; padding: 28px 16px; z-index: 20; white-space: pre-line; font: 700 24px/1.7 Georgia, serif; color: #fff; background: linear-gradient(135deg, #c2255c, #6a3fb5); border: 5px solid #ffd166; border-radius: 22px; box-shadow: 0 0 0 100vmax #0008; }
+.toast { position: absolute; left: 50%; top: 45%; z-index: 5; padding: 6px 14px; border-radius: 20px; background: #1d7a3a; color: #fff; font: 700 24px system-ui; pointer-events: none; animation: up .9s forwards; }
+.confetti { position: fixed; top: -12px; width: 8px; height: 13px; z-index: 30; pointer-events: none; animation: fall 2.4s ease-in forwards; }
+@keyframes up { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -40px); opacity: 0; } }
+@keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+@media (prefers-reduced-motion: reduce) { #track { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bean Rush<small id="version">v1.0.1</small></h1>
+  <div id="stats"><b id="time">2:00</b><br><span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span></div>
+  <button id="restart" type="button">↻ Restart</button>
+</header>
+<nav><button id="orders-control" type="button">Orders (hold)</button></nav>
+<main id="view"><div id="track"><div class="grid" id="orders"></div><div class="grid" id="brew"></div></div></main>
+<div id="bar"><button id="start" type="button">Start shift</button></div>
+<script>
+const FL=[['No flavor','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle" fill="none" stroke-linecap="round"><ellipse cx="19" cy="32" rx="12" ry="3" fill="#000" opacity=".25"/><g transform="rotate(35 18 17)"><ellipse cx="18" cy="17" rx="11.5" ry="15.5" fill="#2c1308" stroke="#a8734a" stroke-width=".8"/><ellipse cx="16.8" cy="15.8" rx="9.8" ry="13.8" fill="#54290f"/><ellipse cx="15.5" cy="14.5" rx="7" ry="11" fill="#6f3a18"/><path d="M18 3C11 11 25 22 18 31" stroke="#1c0a03" stroke-width="3.5"/><path d="M20 4C13.5 11 27 22 20 30" stroke="#a96c3d" stroke-width="1"/><path d="M11 18Q9 11 14 7" stroke="#e8bd91" stroke-width="2" opacity=".8"/></g></svg>'],['Chocolate','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle"><path fill="#2b1206" stroke="#a9714b" stroke-width=".7" d="M4 2h23l5 4v29H9l-5-4z"/><path fill="#5a2d16" d="M4 2h23v29H4z"/><path fill="#a0643c" d="M6 4h9v7H6zM17 4h8v7h-8zM6 13h9v7H6zM17 13h8v7h-8zM6 22h9v7H6zM17 22h8v7h-8z"/><path fill="#3a1a0a" d="M15 4v7H6zM25 4v7h-8zM15 13v7H6zM25 13v7h-8zM15 22v7H6zM25 22v7h-8z"/><path fill="#6d381c" d="M7.5 5.500h6v4h-6zM18.500 5.500h5v4h-5zM7.500 14.500h6v4h-6zM18.500 14.500h5v4h-5zM7.500 23.500h6v4h-6zM18.500 23.500h5v4h-5z"/></svg>'],['Sugar','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle" stroke="#8b979b" stroke-width=".7" stroke-linejoin="round"><path fill="#fff" d="M10 18l8 4-8 4-8-4zM26 18l8 4-8 4-8-4z"/><path fill="#e3eaec" d="M2 22l8 4v9l-8-4zM18 22l8 4v9l-8-4z"/><path fill="#bcc8cc" d="M10 26l8-4v9l-8 4zM26 26l8-4v9l-8 4z"/><path fill="#fff" d="M18 3l8 4-8 4-8-4z"/><path fill="#e3eaec" d="M10 7l8 4v9l-8-4z"/><path fill="#bcc8cc" d="M18 11l8-4v9l-8 4z"/><path stroke="#98a6ab" stroke-width="1" stroke-linecap="round" d="M15 7h0M19 5h0M21 8h0M13 12h0M16 16h0M21 13h0M23 16h0M5 27h0M8 31h0M13 29h0M15 27h0M21 28h0M24 32h0M29 30h0M32 27h0M8 22h0M28 21h0M1 35h0M34 34h0M31 16h0"/></svg>'],['Caramel','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle" stroke="#7a4310" stroke-width=".8" stroke-linejoin="round"><path fill="#f0b252" d="M25 4l10 5-10 5-10-5z"/><path fill="#cf8426" d="M15 9l10 5v11l-10-5z"/><path fill="#a9651a" d="M25 14l10-5v11l-10 5z"/><path fill="#f0b252" d="M11 12l10 5-10 5-10-5z"/><path fill="#cf8426" d="M1 17l10 5v11L1 28z"/><path fill="#a9651a" d="M11 22l10-5v11l-10 5z"/><path d="M6 17l5-2M20 9l5-2" stroke="#ffe0a3" stroke-width="1.5" stroke-linecap="round"/></svg>'],['Vanilla','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle" fill="none" stroke="#9a6640" stroke-width="3.5" stroke-linecap="round"><path d="M7 32Q12 16 27 3"/><path d="M12 33Q24 24 30 7"/><path d="M5 27Q6 13 17 4"/></svg>'],['Cinnamon','<svg viewBox="0 0 36 36" width="1em" height="1em" style="vertical-align:middle" fill="none" stroke-linecap="round"><g stroke="#a8551f" stroke-width="8"><path d="M7 26L27 6"/><path d="M11 32L31 12"/></g><g stroke="#e0a06a" stroke-width="1.3"><path d="M8 24L25 7M13 31L30 14"/><path d="M7 29a3 3 0 1 1 3-3q-1 2-2 0M11 35a3 3 0 1 1 3-3q-1 2-2 0"/></g></svg>']];
+const $ = id => document.getElementById(id);
+const drops = '<svg viewBox="0 0 24 24" fill="#8fd3ff" aria-hidden="true"><path d="M8 3q6 8 6 11a6 6 0 0 1-12 0q0-3 6-11zM17 9q5 6 5 8.5a5 5 0 0 1-10 0q0-2.5 5-8.5z"/></svg>';
+const state = {
+  orders: Array(6).fill(null), selected: null, screen: 1,
+  score: 0, failures: 0, playing: false, end: 0, orderTimer: null
+};
+const stations = [];
+let pointerStart = null;
+let gestureStart = null;
+let lastFrame = performance.now();
+
+function choose(values) {
+  return values[Math.floor(Math.random() * values.length)];
+}
+
+function makePump([name, icon], index) {
+  const picture = icon.replace('width="1em" height="1em"', 'x="19" y="47" width="28" height="28"');
+  $('bar').insertAdjacentHTML('beforeend', `<svg viewBox="0 0 66 84" role="button" tabindex="0" aria-label="Add ${name}" data-flavor="${index}">
+    <path d="M33 26V8H47v5" fill="none" stroke="currentColor" stroke-width="4"/>
+    <path d="M26 20h14v10H26z" fill="currentColor"/>
+    <path d="M25 30h16q22 4 22 18v30q0 4-4 4H7q-4 0-4-4V48q0-14 22-18z" fill="none" stroke="currentColor" stroke-width="3"/>
+    ${picture}</svg>`);
+}
+
+function makeStations() {
+  for (let i = 0; i < 6; i++) {
+    $('orders').insertAdjacentHTML('beforeend', '<div class="cell"></div>');
+    $('brew').insertAdjacentHTML('beforeend', `<div class="cell">
+      <button class="spout" type="button" aria-label="Brew" disabled></button>
+      <div class="head"></div><div class="slot"></div>
+      <button class="bin" type="button" aria-label="Throw away" disabled>🗑️</button>
+    </div>`);
+    const cell = $('brew').lastElementChild;
+    stations.push({
+      cell, order: $('orders').lastElementChild,
+      spout: cell.querySelector('.spout'), slot: cell.querySelector('.slot'),
+      bin: cell.querySelector('.bin')
+    });
+    cell.addEventListener('click', event => handleStationClick(i, event));
+  }
+}
+
+function addOrder() {
+  const index = state.orders.indexOf(null);
+  if (index < 0) return;
+  const [name, icon] = choose(FL);
+  const order = { name, icon, shots: choose([1, 2]), size: choose(['small', 'large']), elapsed: 0, status: 'idle', additions: {} };
+  state.orders[index] = order;
+  stations[index].order.innerHTML = `<div class="icons" role="img" aria-label="${name}">${icon.repeat(order.shots)}</div>
+    <div>${name}</div><b>${order.shots === 1 ? 'Single' : 'Double'}, ${order.size}</b>`;
+  const mark = order.size === 'large' ? 20 / 23 : 10 / 13;
+  stations[index].slot.innerHTML = `<button class="cup ${order.size}" type="button" aria-label="${order.size} cup" aria-pressed="false">
+    <s></s><div class="body"><div class="in"><i></i><em></em><u style="bottom:${mark * 100}%"></u></div></div><span></span></button>`;
+  renderStation(index);
+}
+
+function renderStation(index) {
+  const order = state.orders[index];
+  const station = stations[index];
+  const status = order?.status ?? 'idle';
+  const labels = { idle: 'Brew', brew: 'Stop brewing', ok: 'ok, finish now', done: 'Complete', over: 'Failed' };
+  station.spout.disabled = !order;
+  station.spout.className = `spout ${status}`;
+  station.spout.setAttribute('aria-label', labels[status]);
+  station.spout.innerHTML = { idle: drops, brew: '', ok: 'ok', done: '✓', over: '✕' }[status];
+  station.bin.disabled = !order || status === 'done' || status === 'over';
+  station.cell.classList.toggle('selected', state.selected === index && !!order);
+  const cup = station.slot.querySelector('.cup');
+  if (!cup) return;
+  cup.classList.toggle('pour', status === 'brew' || status === 'ok');
+  cup.classList.toggle('lid', status === 'done');
+  cup.setAttribute('aria-pressed', state.selected === index);
+  cup.style.setProperty('--p', Math.min(1, order.elapsed / (brewTime(order) + 3)));
+  cup.querySelector('span').innerHTML = FL.filter(([name]) => order.additions[name])
+    .map(([name, icon]) => `<b aria-label="${name} ${order.additions[name]}">${icon}${order.additions[name] > 1 ? order.additions[name] : ''}</b>`).join('');
+}
+
+function selectStation(index) {
+  state.selected = state.selected === index ? null : index;
+  stations.forEach((_, i) => renderStation(i));
+}
+
+function showScreen(index) {
+  state.screen = index;
+  $('track').style.transform = `translateX(${-50 * index}%)`;
+}
+
+function brewTime(order) {
+  return order.size === 'large' ? 20 : 10;
+}
+
+function handleStationClick(index, event) {
+  const station = stations[index];
+  const order = state.orders[index];
+  if (!order) return;
+  if (event.target.closest('.spout')) {
+    if (order.status === 'ok') return finishOrder(index, true);
+    if (order.status === 'idle' || order.status === 'brew') {
+      order.status = order.status === 'brew' ? 'idle' : order.elapsed >= brewTime(order) ? 'ok' : 'brew';
+      renderStation(index);
+      if (order.status !== 'idle') pourSound();
+    }
+    return;
+  }
+  if (event.target.closest('.bin')) {
+    const rect = station.bin.getBoundingClientRect();
+    if (event.detail && pointerStart && !inside(pointerStart.x, pointerStart.y, rect)) return;
+    if (!station.bin.disabled) {
+      countFailure();
+      resetOrder(index);
+    }
+    return;
+  }
+  const rect = station.bin.getBoundingClientRect();
+  if (inside(event.clientX, event.clientY, rect, 10)) return;
+  if (order.status !== 'done' && order.status !== 'over') selectStation(index);
+}
+
+function inside(x, y, rect, margin = 0) {
+  return x > rect.left - margin && x < rect.right + margin && y > rect.top - margin && y < rect.bottom + margin;
+}
+
+function addFlavor(index) {
+  if (state.selected === null || state.screen !== 1) return;
+  const order = state.orders[state.selected];
+  if (!order || order.elapsed > 0 || order.status !== 'idle') return;
+  const name = FL[index][0];
+  order.additions[name] = Math.min(3, (order.additions[name] || 0) + 1);
+  renderStation(state.selected);
+}
+
+function countFailure() {
+  $('failures').textContent = `Failures: ${++state.failures}`;
+  failSound();
+}
+
+function resetOrder(index) {
+  const order = state.orders[index];
+  order.elapsed = 0;
+  order.status = 'idle';
+  order.additions = {};
+  renderStation(index);
+}
+
+function finishOrder(index, inTime) {
+  const order = state.orders[index];
+  const correct = inTime && FL.every(([name]) =>
+    (order.additions[name] || 0) === (name === order.name && name !== 'No flavor' ? order.shots : 0));
+  order.status = correct ? 'done' : 'over';
+  if (correct) {
+    $('score').textContent = `Score: ${++state.score}`;
+    showToast(index);
+  } else {
+    countFailure();
+  }
+  if (state.selected === index) state.selected = null;
+  renderStation(index);
+  setTimeout(() => {
+    if (state.orders[index] !== order) return;
+    if (!correct) return resetOrder(index);
+    state.orders[index] = null;
+    stations[index].order.replaceChildren();
+    stations[index].slot.replaceChildren();
+    renderStation(index);
+  }, 500);
+}
+
+function clearBoard() {
+  clearInterval(state.orderTimer);
+  state.orderTimer = null;
+  state.selected = null;
+  state.orders.fill(null);
+  stations.forEach((station, index) => {
+    station.order.replaceChildren();
+    station.slot.replaceChildren();
+    renderStation(index);
+  });
+}
+
+function startShift() {
+  clearBoard();
+  state.score = 0;
+  state.failures = 0;
+  state.playing = true;
+  state.end = performance.now() + 120000;
+  $('score').textContent = 'Score: 0';
+  $('failures').textContent = 'Failures: 0';
+  $('time').textContent = '2:00';
+  $('start').hidden = true;
+  $('start').className = '';
+  showScreen(1);
+  addOrder();
+  state.orderTimer = setInterval(addOrder, 1000);
+}
+
+function endShift() {
+  state.playing = false;
+  clearBoard();
+  const start = $('start');
+  start.textContent = `🎉 Time’s up! 🎉\n☕ ${state.score} ${state.score === 1 ? 'order' : 'orders'} completed\nTap to play again`;
+  start.className = 'win';
+  start.hidden = false;
+  [523, 659, 784].forEach((frequency, index) => tone(frequency, index * .13, .22, 'triangle'));
+  [523, 659, 784, 1047].forEach(frequency => tone(frequency, .45, .9, 'sine'));
+  const colors = ['#ff5c8a', '#ffd166', '#3fa34d', '#4cc9f0', '#fff'];
+  for (let i = 0; i < 70; i++) {
+    const piece = document.createElement('i');
+    piece.className = 'confetti';
+    piece.style.cssText = `left:${Math.random() * 100}%;background:${choose(colors)};animation-delay:${Math.random() * .8}s`;
+    document.body.append(piece);
+    setTimeout(() => piece.remove(), 3500);
+  }
+}
+
+function showToast(index) {
+  tone(880, 0, .15, 'sine');
+  tone(1320, .1, .3, 'sine');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  toast.textContent = '+1';
+  stations[index].cell.append(toast);
+  setTimeout(() => toast.remove(), 900);
+}
+
+function tick(now) {
+  const elapsed = Math.max(0, Math.min((now - lastFrame) / 1000, .1));
+  lastFrame = now;
+  if (state.playing) {
+    const remaining = Math.max(0, Math.ceil((state.end - now) / 1000));
+    $('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+    if (!remaining) endShift();
+  }
+  state.orders.forEach((order, index) => {
+    if (!order || (order.status !== 'brew' && order.status !== 'ok')) return;
+    order.elapsed += elapsed;
+    if (order.elapsed >= brewTime(order) + 3) finishOrder(index, false);
+    else {
+      if (order.elapsed >= brewTime(order) && order.status === 'brew') {
+        order.status = 'ok';
+        renderStation(index);
+      }
+      stations[index].slot.querySelector('.cup').style.setProperty('--p', Math.min(1, order.elapsed / (brewTime(order) + 3)));
+    }
+  });
+  brewingSound(state.orders.some(order => order && (order.status === 'brew' || order.status === 'ok')));
+  requestAnimationFrame(tick);
+}
+
+let audioContext;
+let machine;
+function audio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return null;
+  audioContext ||= new Audio();
+  if (audioContext.state === 'suspended') audioContext.resume().catch(error => console.error('Unable to resume audio:', error));
+  return audioContext;
+}
+
+function soundOutput(source, delay, duration, volume) {
+  const gain = audioContext.createGain();
+  const time = audioContext.currentTime + delay;
+  gain.gain.setValueAtTime(volume, time);
+  gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+  source.connect(gain).connect(audioContext.destination);
+  source.start(time);
+  source.stop(time + duration);
+}
+
+function tone(frequency, delay, duration, type) {
+  if (!audio()) return;
+  const oscillator = audioContext.createOscillator();
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  soundOutput(oscillator, delay, duration, .2);
+}
+
+function failSound() {
+  if (!audio()) return;
+  [[392, 0], [294, .16]].forEach(([frequency, delay]) => {
+    const oscillator = audioContext.createOscillator();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime + delay);
+    oscillator.frequency.exponentialRampToValueAtTime(frequency * .8, audioContext.currentTime + delay + .3);
+    soundOutput(oscillator, delay, .35, .25);
+  });
+}
+
+function clickSound() {
+  if (!audio()) return;
+  const oscillator = audioContext.createOscillator();
+  oscillator.type = 'sine';
+  oscillator.frequency.value = 230;
+  soundOutput(oscillator, 0, .025, .12);
+  const buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * .012), audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / samples.length, 3);
+  const source = audioContext.createBufferSource(), filter = audioContext.createBiquadFilter(), gain = audioContext.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = 3500;
+  gain.gain.value = .18;
+  source.connect(filter).connect(gain).connect(audioContext.destination);
+  source.start();
+}
+
+function pourSound() {
+  if (!audio()) return;
+  const buffer = audioContext.createBuffer(1, audioContext.sampleRate * .7, audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const source = audioContext.createBufferSource(), filter = audioContext.createBiquadFilter(), gain = audioContext.createGain();
+  source.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.Q.value = 1.5;
+  filter.frequency.setValueAtTime(500, audioContext.currentTime);
+  filter.frequency.linearRampToValueAtTime(1600, audioContext.currentTime + .7);
+  gain.gain.setValueAtTime(.35, audioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + .7);
+  source.connect(filter).connect(gain).connect(audioContext.destination);
+  source.start();
+}
+
+function brewingSound(on) {
+  if (!on) {
+    if (machine) machine.forEach(source => source.stop());
+    machine = null;
+    return;
+  }
+  if (machine || !audioContext || document.hidden) return;
+  const master = audioContext.createGain();
+  master.gain.value = .25;
+  master.connect(audioContext.destination);
+  function part(source, type, frequency, volume) {
+    const filter = audioContext.createBiquadFilter(), gain = audioContext.createGain();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    gain.gain.value = volume;
+    source.connect(filter).connect(gain).connect(master);
+  }
+  const pump = audioContext.createOscillator();
+  pump.type = 'sawtooth';
+  pump.frequency.value = 55;
+  part(pump, 'lowpass', 450, .3);
+  const buffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  const hiss = audioContext.createBufferSource();
+  hiss.buffer = buffer;
+  hiss.loop = true;
+  part(hiss, 'bandpass', 2800, .12);
+  const lfo = audioContext.createOscillator(), depth = audioContext.createGain();
+  lfo.frequency.value = 11;
+  depth.gain.value = .075;
+  lfo.connect(depth).connect(master.gain);
+  machine = [pump, hiss, lfo];
+  machine.forEach(source => source.start());
+}
+
+FL.slice(1).forEach((flavor, index) => makePump(flavor, index + 1));
+makeStations();
+stations.forEach((_, index) => renderStation(index));
+showScreen(1);
+$('start').addEventListener('click', startShift);
+$('restart').addEventListener('click', startShift);
+$('bar').addEventListener('click', event => {
+  const pump = event.target.closest('[data-flavor]');
+  if (pump) addFlavor(Number(pump.dataset.flavor));
+});
+$('bar').addEventListener('keydown', event => {
+  const pump = event.target.closest('[data-flavor]');
+  if (pump && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    addFlavor(Number(pump.dataset.flavor));
+  }
+});
+addEventListener('pointerdown', event => {
+  pointerStart = { x: event.clientX, y: event.clientY };
+  clickSound();
+}, true);
+addEventListener('pointerdown', event => {
+  gestureStart = { x: event.clientX, y: event.clientY };
+});
+addEventListener('pointerup', event => {
+  if (!gestureStart) return;
+  const dx = event.clientX - gestureStart.x;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(event.clientY - gestureStart.y)) showScreen(1 - state.screen);
+  gestureStart = null;
+});
+addEventListener('pointercancel', () => { gestureStart = null; });
+addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') showScreen(1 - state.screen);
+});
+const ordersControl = $('orders-control');
+ordersControl.addEventListener('pointerdown', event => {
+  event.stopPropagation();
+  ordersControl.setPointerCapture(event.pointerId);
+  showScreen(0);
+});
+ordersControl.addEventListener('pointerup', event => { event.stopPropagation(); showScreen(1); });
+ordersControl.addEventListener('pointercancel', () => showScreen(1));
+ordersControl.addEventListener('lostpointercapture', () => showScreen(1));
+ordersControl.addEventListener('contextmenu', event => event.preventDefault());
+ordersControl.addEventListener('keydown', event => {
+  if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); showScreen(0); }
+});
+ordersControl.addEventListener('keyup', event => {
+  if (event.key === ' ' || event.key === 'Enter') showScreen(1);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) brewingSound(false); });
+function fit() {
+  document.body.style.zoom = 1;
+  document.body.style.height = 'auto';
+  document.body.style.zoom = Math.min(1, innerHeight / (document.body.offsetHeight + 2));
+}
+addEventListener('resize', fit);
+fit();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
