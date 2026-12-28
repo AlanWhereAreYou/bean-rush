@@ -53,6 +53,7 @@ nav { display: flex; margin-inline: -1px; }
 #orders .cell { justify-content: center; border: 4px solid #2d2a4a; border-radius: 12px; background: #fff; color: #2d2a4a; }
 .icons { font-size: 36px; line-height: 1.2; }
 #brew { padding: 6px; gap: 6px; border-radius: 14px; background: #2d2a4a; }
+#brew, #bar > svg { touch-action: pinch-zoom; }
 #brew .cell {
   overflow: hidden;
   justify-content: flex-start;
@@ -138,7 +139,7 @@ nav { display: flex; margin-inline: -1px; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v1.0.2</small></h1>
+  <h1>Bean Rush<small id="version">v1.0.3</small></h1>
   <div id="stats"><b id="time">2:00</b><br><span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span></div>
   <button id="restart" type="button">↻ Restart</button>
 </header>
@@ -182,7 +183,7 @@ function makeStations() {
       cell, order: $('orders').lastElementChild,
       spout: cell.querySelector('.spout'), slot: cell.querySelector('.slot')
     });
-    cell.addEventListener('click', event => handleStationClick(i, event));
+    cell.addEventListener('click', event => handleStationClick(i, event.target));
   }
 }
 
@@ -250,10 +251,10 @@ function invalidateOrder(index) {
   renderStation(index);
 }
 
-function handleStationClick(index, event) {
+function handleStationClick(index, target) {
   const order = state.orders[index];
   if (!order) return;
-  if (event.target.closest('.spout')) {
+  if (target.closest('.spout')) {
     if (order.status === 'ok') return finishOrder(index, true);
     if (order.status === 'idle' || order.status === 'brew') {
       if (order.status === 'idle' && !correctFlavors(order)) invalidateOrder(index);
@@ -523,6 +524,46 @@ $('bar').addEventListener('keydown', event => {
     addFlavor(Number(pump.dataset.flavor));
   }
 });
+const activeTouches = new Map();
+let recentTouches = [];
+document.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch') {
+    recentTouches = [];
+    return;
+  }
+  const cell = event.target.closest('#brew .cell');
+  const pump = event.target.closest('#bar > svg[data-flavor]');
+  if (!cell && !pump) return;
+  const spout = cell && event.target.closest('.spout');
+  if (spout?.disabled) return;
+  const owner = cell || pump;
+  activeTouches.set(event.pointerId, {
+    owner, target: spout || cell, station: cell && stations.findIndex(item => item.cell === cell),
+    flavor: pump && Number(pump.dataset.flavor), x: event.clientX, y: event.clientY
+  });
+  owner.setPointerCapture(event.pointerId);
+}, true);
+document.addEventListener('pointerup', event => {
+  const touch = activeTouches.get(event.pointerId);
+  if (!touch) return;
+  activeTouches.delete(event.pointerId);
+  recentTouches = recentTouches.filter(item => performance.now() - item.time < 1000);
+  recentTouches.push({ owner: touch.owner, time: performance.now() });
+  if (Math.round(Math.hypot(event.clientX - touch.x, event.clientY - touch.y)) > 32) return;
+  if (touch.station !== null) handleStationClick(touch.station, touch.target);
+  else addFlavor(touch.flavor);
+}, true);
+document.addEventListener('pointercancel', event => activeTouches.delete(event.pointerId), true);
+// Touch actions run on pointer-up, so suppress the corresponding compatibility click.
+document.addEventListener('click', event => {
+  if (event.detail === 0 || event.pointerType === 'mouse') return;
+  const owner = event.target.closest('#brew .cell, #bar > svg[data-flavor]');
+  const index = recentTouches.findIndex(item => item.owner === owner && performance.now() - item.time < 1000);
+  if (index < 0) return;
+  recentTouches.splice(index, 1);
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
 addEventListener('pointerdown', event => {
   const dot = document.createElement('div');
   dot.className = 'tap-dot';

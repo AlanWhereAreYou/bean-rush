@@ -34,6 +34,7 @@ Applies to `bean-rush.html`.
 - Hold the orders button to view orders; release it to return to brewing.
 - Allow horizontal swipes or arrow keys to switch views.
 - Support mouse, touch, and keyboard controls.
+- Accept small finger movements during taps without breaking swipes.
 - Show brewing progress, selection, completion, and failure states.
 - Show a temporary dot at each pointer press for debugging.
 - Play sounds for taps, brewing, success, failure, and shift completion.
