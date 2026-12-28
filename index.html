@@ -344,4 +344,9 @@ $('again').onclick=()=>{
  show(1);$('go').onclick();
 };
 requestAnimationFrame(tick);
+function fit(){
+ const b=document.body;b.style.zoom=1;b.style.height='auto';
+ b.style.zoom=Math.min(1,innerHeight/(b.offsetHeight+2));
+}
+addEventListener('resize',fit);fit();
 </script>
