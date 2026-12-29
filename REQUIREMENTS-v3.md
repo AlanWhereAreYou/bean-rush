@@ -85,6 +85,7 @@ One state machine per arriving order, with up to 12 uncompleted orders at a time
 - Randomize each order as a single or double of one flavor; singles use small cups and doubles use large cups.
 - Offer coffee bean, chocolate, sugar, caramel, and cinnamon.
 - Show each order's number and flavor. Indicate quantity with one or two ingredient icons; include the shot count in the ticket's accessible label.
+- Center double-ingredient icons together as a pair with a small gap, rather than spreading them across the ticket.
 - Assign each order to at most one drink, and each drink to at most one order.
 - Started orders are unavailable for assignment to other drinks.
 - An overflowing drink keeps its order Started until the drink is discarded.
