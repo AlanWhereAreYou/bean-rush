@@ -3,61 +3,122 @@
 For v3 of Bean Rush.
 
 ## Shift
-- Run each shift for two minutes.
+### State Machine
+One state machine for the game; initially Not Started.
+
+| State | Event | Next state |
+| --- | --- | --- |
+| Not Started | Start shift | Running |
+| Running | Two minutes elapse | Finished |
+| Finished | Play again | Running |
+| Any | Reset | Not Started |
+
+### Requirements
+- Entering Running clears machines and orders, zeros the score and failures, opens Orders, adds the first order, and starts the two-minute timer and order arrivals.
+- Entering Finished stops gameplay and freezes the score and failures until Reset or a new shift. Ignore unfinished drinks, including Ready and Overflowing drinks, without awarding points or counting additional failures.
+- Machine actions, timed machine transitions, and order arrivals occur only while Running.
+- Reset clears machines and orders, zeros the score and failures, and restores the timer to two minutes without starting it. Clearing drinks and orders on Reset or a new shift does not count discards or complete orders.
 - Show the remaining time, score, and failures.
-- Start or restart a shift with a clear board and zero scores.
+- Provide Start shift, Reset, and Play again controls.
 - At time's up, show the final score and offer to play again.
-- Stop gameplay at shift end and keep the final score and failure count unchanged until a new shift starts.
-- Ignore drinks whose pours have not been stopped by shift end, even if they have reached minimum fill; do not award points or count additional failures for them.
 
 ## Orders
-- Show up to six orders in a multi-line list.
-- Add an order immediately, then every second while the list has fewer than six orders.
+### State Machine
+One lifecycle per arriving order, with up to 12 Pending orders at a time; one derived capacity state for the board.
+
+Each arriving order enters Pending. Completion is the transition effect defined by the machine's successful stop, not a persistent order on the board.
+
+Board capacity is derived from the number of Pending orders:
+
+| State | Condition | Behavior while Running |
+| --- | --- | --- |
+| Has Room | Fewer than 12 Pending orders | Add an order on the next arrival tick |
+| Full | 12 Pending orders | Do not add orders |
+
+### Requirements
+- After the first order on shift start, arrival ticks occur every second.
+- Number incoming orders sequentially starting at 1 each shift. Assign a number only when an order arrives; never reuse completed order numbers.
+- Show pending orders in a multi-line list.
 - Add new orders to the end of the list.
-- Remove completed orders and slide remaining orders left/up to fill gaps.
+- Slide remaining orders left/up to fill gaps when an order is removed.
 - Randomize each order as a single or double of one flavor; singles use small cups and doubles use large cups.
 - Offer coffee bean, chocolate, sugar, caramel, and cinnamon.
-- Show each order's flavor, and quantity.
+- Show each order's number, flavor, and quantity.
 
 ## Brewing
-- Show three machines on Brew Left and three on Brew Right.
+### State Machine
+One state machine per machine, 12 total; each initially Empty.
+
+| State | Event | Next state and effects |
+| --- | --- | --- |
+| Empty | Flavor pressed, its screen has no flavor target, and this machine is first available | Adding Flavor; create a small cup with one shot |
+| Adding Flavor | Flavor pressed on its screen | Adding Flavor; add a shot, making the cup large from the second shot onward |
+| Adding Flavor | Pour pressed | Brewing; release the screen's flavor target |
+| Adding Flavor | Drink double-tapped | Empty; discard, count one failure, and release the flavor target |
+| Brewing | Minimum fill reached | Ready |
+| Brewing | Drink double-tapped | Empty; stop pouring, discard, and count one failure |
+| Ready | Pour pressed and an order matches | Empty; stop pouring, complete and remove the oldest matching Pending order, award one point, and show a success toast |
+| Ready | Pour pressed and no order matches | Empty; stop pouring, discard, and count one failure |
+| Ready | Three-second completion window expires | Overflowing; count one failure and continue pouring |
+| Ready | Drink double-tapped | Empty; stop pouring, discard, and count one failure |
+| Overflowing | Drink double-tapped | Empty; stop pouring and discard without counting another failure |
+
+### Requirements
+- The pour control is available only in Adding Flavor and Ready.
+- Minimum fill takes 10 seconds for a small cup and 20 seconds for a large cup.
+- Ready begins at minimum fill; pouring continues through Ready and Overflowing until a transition stops it.
+- Check for a matching Pending order only when the pour control is pressed in Ready. All flavor types and shot quantities must match exactly.
+- Success and discard are transition effects, not persistent machine states; both remove the cup and free the machine.
+- Feedback may remain visible after a machine becomes Empty.
+- Show six machines on each brew screen, arranged in three rows of two.
 - Give each station two click areas: pour and drink.
-- Each brew screen operates independently and can have one cup in add-flavor mode.
-- Make a brew screen's flavor buttons available when that screen has a cup in add-flavor mode or a free machine.
-- When no cup on that screen is in add-flavor mode, clicking a flavor button puts a small cup with one shot under its leftmost free machine and enters add-flavor mode.
-- While a cup is in add-flavor mode, subsequent flavor presses on that screen add shots to that cup; the second shot turns it large.
+- Find the first free machine from top to bottom, going left to right within each row.
 - Allow additional shots and mixed flavors.
-- Visually distinguish the cup in add-flavor mode.
-- Make the pour button unavailable when its machine has no cup.
-- Starting the machine exits add-flavor mode and enters brewing mode, allowing a new cup to be started.
-- Double-tapping a drink in add-flavor mode discards it and exits add-flavor mode, allowing a new cup to be started.
-- Once brewing starts, the pour control cannot stop it until the minimum fill is reached and the stop button becomes available.
-- Brew small cups for 10 seconds and large cups for 20 seconds.
-- Stop the pour within three seconds after the cup is ready, or the cup overflows.
-- Check for a matching order only when a ready drink's pour is stopped before it overflows.
-- A drink matches an order when its flavor shots match the ordered type and quantity; complete the oldest matching order.
-- On success, remove the completed order, award one point, show a success toast, and automatically clear the drink to free the machine.
-- If it matches no uncompleted order, automatically discard the drink.
-- Count a failure when a drink overflows. Keep the machine pouring until the player discards the drink.
+- Visually distinguish the cup in Adding Flavor.
 - Show an overflowing drink and an icon over its cup while it is overflowing.
-- Make the pour button unavailable while the drink is overflowing; discarding the drink is the only action for that machine and stops it.
-- During a pour, double-tap the drink to cancel the pour and discard the drink.
-- Discarding a drink removes its cup and frees the machine. Count one failure per discarded drink, unless already counted for that drink.
 - Double-tapping is the only interaction in the drink click area and must not interfere with other taps.
 - Brewing continues while its screen is not visible; the player must visit the screen to see its status.
 
+## Flavor allocation
+### State Machine
+One derived flavor-allocation state per brew screen, two total; each derived independently from its machines, rather than maintained as a separate lifecycle.
+
+| Derived state | Condition | Flavor control behavior while Running |
+| --- | --- | --- |
+| Has Flavor Target | One machine is Adding Flavor | Available; direct flavor presses to that machine |
+| No Flavor Target | No machine is Adding Flavor and a machine is Empty | Available; direct flavor presses to the first free machine |
+| No Flavor Target | No machine is Adding Flavor and no machine is Empty | Unavailable |
+
+### Requirements
+- Each screen can have at most one machine in Adding Flavor.
+- Interactions on one brew screen never change the other screen's flavor target.
+
+## Navigation
+### State Machine
+One state machine for the visible screen.
+
+| State | Navigate left | Navigate right |
+| --- | --- | --- |
+| Brew Left | No change | Orders |
+| Orders | Brew Left | Brew Right |
+| Brew Right | Orders | No change |
+
+### Requirements
+- Swipe right or use the left bumper to navigate left.
+- Swipe left or use the right bumper to navigate right.
+- Navigation does not change machine states.
+- Provide wide left and right navigation bumpers on either side of each screen, extending to the bottom of the game UI.
+
 ## Controls and feedback
+### Requirements
 - Display the version and increment it with each commit.
-- Arrange three screens in order: Brew Left, Orders, Brew Right.
-- Start each shift on the Orders screen.
-- Swipe left to move to the next screen and right to move to the previous screen.
-- Move only between adjacent screens; do not wrap between Brew Left and Brew Right.
-- Provide left and right navigation buttons as bumpers on either side of each screen, including Orders.
 - Swipes starting on controls must not activate those controls.
 - Support mouse and touch controls.
 - Activate gameplay controls on touch release, accepting small finger movements.
 - Activate each tap only once without blocking rapid consecutive taps.
 - Show brewing progress, completion, and failure states.
-- Keep failure feedback visible for the same duration as success feedback.
+- Keep failure toasts visible for the same duration as success toasts; the overflowing drink and icon remain visible until the cup is cleared.
 - Play sounds for taps, brewing, success, failure, and shift completion.
-- Fit the game to the screen and support light and dark themes.
+- Keep the game title at the top and anchor the rest of the game UI to the bottom.
+- Fit every screen, including all 12 orders and controls, within the display without requiring vertical or horizontal scrolling.
+- Support light and dark themes.

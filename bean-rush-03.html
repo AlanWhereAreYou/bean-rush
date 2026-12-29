@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bean Rush v3</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #17352e;
+  --page: #e9b44c;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ink: #e6f3ec; --page: #3d2f1c; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  max-width: 520px;
+  height: 100vh;
+  height: 100dvh;
+  margin: auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+h1 { margin: 0; font: 700 20px Georgia, serif; }
+#version { display: block; font: 11px system-ui; opacity: .6; }
+#stats { font-size: 12px; text-align: center; }
+#time { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.shift-button {
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--page);
+  font: 700 14px system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#reset { background: none; color: var(--ink); }
+#screen-name { margin: auto 0 0; text-align: center; font-size: 18px; }
+main {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  grid-template-rows: minmax(0, 692px) auto;
+  gap: 10px 4px;
+}
+.bumper {
+  grid-row: 1 / 3;
+  min-height: 0;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: #ffffff33;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bumper:disabled { opacity: .3; cursor: default; }
+.bumper svg { display: block; width: 100%; max-width: 26px; margin: auto; }
+#previous { grid-column: 1; }
+#next { grid-column: 3; }
+#screens {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.screen {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.brew-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bank {
+  flex: 0 1 576px;
+  min-height: 0;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  border-radius: 14px;
+  background: #2d2a4a;
+}
+.machine {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #3d3966;
+  box-shadow: inset 0 -8px 0 #8d89bd;
+}
+.machine::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(74px, 40%);
+  border-radius: 10px 10px 4px 4px;
+  background: #8d89bd;
+  box-shadow: inset 0 -6px 0 #6c679c;
+}
+.spout {
+  position: relative;
+  width: auto;
+  max-width: 85%;
+  height: min(62px, 34%);
+  aspect-ratio: 1;
+  margin: 4px auto 0;
+  border: 5px solid #bdb9dd;
+  border-radius: 50%;
+  background: #242140;
+  opacity: .5;
+}
+.head {
+  position: relative;
+  width: min(100px, 90%);
+  height: min(30px, 17%);
+  margin: min(12px, 5%) auto 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'%3E%3Crect x='2' y='3' width='32' height='7' rx='3.5' fill='%2315132a'/%3E%3Crect x='30' y='0' width='40' height='8' rx='2' fill='%23d8d6ea'/%3E%3Cpath d='M36 8h28l-5 8H41z' fill='%23bdb9dd'/%3E%3Cpath d='M47 13C41 14 38 18 38 25M53 13C59 14 62 18 62 25' fill='none' stroke='%23bdb9dd' stroke-width='10'/%3E%3Cg fill='%2315132a' stroke='%23eeedf8' stroke-width='1.5'%3E%3Cellipse cx='38' cy='25' rx='5' ry='2.6'/%3E%3Cellipse cx='62' cy='25' rx='5' ry='2.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+.bar {
+  flex: 0 1 106px;
+  min-height: 0;
+  padding: 4px;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  border-bottom: 10px solid #54311a;
+  border-radius: 6px;
+  background: #7a4b2a;
+  color: #2d2a4a;
+}
+.bar > svg {
+  width: 19%;
+  max-width: 76px;
+  height: min(84px, 100%);
+  padding: 3px;
+  border-radius: 12px;
+  background: #fff;
+}
+.orders {
+  --order-columns: 2;
+  --order-rows: 6;
+  --order-gap: min(8px, 1cqh);
+  container-type: size;
+  height: 100%;
+  padding: 8px;
+  border: 4px solid #2d2a4a;
+  border-radius: 12px;
+  background: #fff;
+  color: #2d2a4a;
+}
+#order-list {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--order-gap);
+  list-style: none;
+}
+#order-list:empty { display: none; }
+.order {
+  flex: 0 0 calc((100% - (var(--order-columns) - 1) * var(--order-gap)) / var(--order-columns));
+  height: calc((100% - (var(--order-rows) - 1) * var(--order-gap)) / var(--order-rows));
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: min(6px, .7cqh) 2px;
+  border: 1px solid #d5d3e2;
+  border-radius: 6px;
+  background: #f7f6fb;
+  text-align: center;
+  font-size: min(12px, calc(100cqh / var(--order-rows) / 7), calc(100cqw / var(--order-columns) / 7));
+  line-height: 1.15;
+}
+.order-number { display: block; text-align: left; font-size: .9em; }
+.order-icons {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  height: min(30px, calc(100cqh / var(--order-rows) * .35));
+}
+.order-icons svg { width: min(28px, 45%); height: 100%; }
+.order-quantity { display: block; font-weight: 700; }
+#orders-empty { margin: 16px 0; text-align: center; font-size: 14px; }
+footer { grid-column: 2; grid-row: 2; text-align: center; font-size: 13px; }
+footer p { margin: 0; }
+#shift-status { margin-bottom: 6px; }
+[hidden] { display: none !important; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body { max-width: 900px; }
+  .orders { --order-columns: 4; --order-rows: 3; }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .orders { --order-columns: 6; --order-rows: 2; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bean Rush<small id="version">v3.0.1</small></h1>
+  <div id="stats">
+    <b id="time">2:00</b>
+    <span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span>
+  </div>
+  <button class="shift-button" id="reset" type="button">Reset</button>
+</header>
+<h2 id="screen-name" aria-live="polite">Orders</h2>
+<main>
+  <button class="bumper" id="previous" type="button" aria-label="Go to Brew Left">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+  </button>
+  <div id="screens">
+    <section class="screen brew-screen" aria-label="Brew Left">
+      <div class="bank" aria-label="Six empty machines">
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+      </div>
+      <div class="bar" aria-label="Flavor containers"></div>
+    </section>
+    <section class="screen" aria-label="Orders">
+      <div class="orders">
+        <p id="orders-empty">Start a shift to receive orders.</p>
+        <ol id="order-list" aria-label="Uncompleted orders"></ol>
+      </div>
+    </section>
+    <section class="screen brew-screen" aria-label="Brew Right">
+      <div class="bank" aria-label="Six empty machines">
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+        <div class="machine"><div class="spout"></div><div class="head"></div></div>
+      </div>
+      <div class="bar" aria-label="Flavor containers"></div>
+    </section>
+  </div>
+  <button class="bumper" id="next" type="button" aria-label="Go to Brew Right">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+  </button>
+  <footer>
+    <p id="shift-status" role="status">Flavors are not interactive yet.</p>
+    <button class="shift-button" id="start" type="button">Start shift</button>
+  </footer>
+</main>
+<script>
+const flavors = [
+  ['Coffee bean', '<svg viewBox="0 0 36 36" width="1em" height="1em" fill="none" stroke-linecap="round"><ellipse cx="19" cy="32" rx="12" ry="3" fill="#000" opacity=".25"/><g transform="rotate(35 18 17)"><ellipse cx="18" cy="17" rx="11.5" ry="15.5" fill="#2c1308" stroke="#a8734a" stroke-width=".8"/><ellipse cx="16.8" cy="15.8" rx="9.8" ry="13.8" fill="#54290f"/><ellipse cx="15.5" cy="14.5" rx="7" ry="11" fill="#6f3a18"/><path d="M18 3C11 11 25 22 18 31" stroke="#1c0a03" stroke-width="3.5"/><path d="M20 4C13.5 11 27 22 20 30" stroke="#a96c3d" stroke-width="1"/><path d="M11 18Q9 11 14 7" stroke="#e8bd91" stroke-width="2" opacity=".8"/></g></svg>'],
+  ['Chocolate', '<svg viewBox="0 0 36 36" width="1em" height="1em"><path fill="#2b1206" stroke="#a9714b" stroke-width=".7" d="M4 2h23l5 4v29H9l-5-4z"/><path fill="#5a2d16" d="M4 2h23v29H4z"/><path fill="#a0643c" d="M6 4h9v7H6zM17 4h8v7h-8zM6 13h9v7H6zM17 13h8v7h-8zM6 22h9v7H6zM17 22h8v7h-8z"/><path fill="#3a1a0a" d="M15 4v7H6zM25 4v7h-8zM15 13v7H6zM25 13v7h-8zM15 22v7H6zM25 22v7h-8z"/><path fill="#6d381c" d="M7.5 5.500h6v4h-6zM18.500 5.500h5v4h-5zM7.500 14.500h6v4h-6zM18.500 14.500h5v4h-5zM7.500 23.500h6v4h-6zM18.500 23.500h5v4h-5z"/></svg>'],
+  ['Sugar', '<svg viewBox="0 0 36 36" width="1em" height="1em" stroke="#8b979b" stroke-width=".7" stroke-linejoin="round"><path fill="#fff" d="M10 18l8 4-8 4-8-4zM26 18l8 4-8 4-8-4z"/><path fill="#e3eaec" d="M2 22l8 4v9l-8-4zM18 22l8 4v9l-8-4z"/><path fill="#bcc8cc" d="M10 26l8-4v9l-8 4zM26 26l8-4v9l-8 4z"/><path fill="#fff" d="M18 3l8 4-8 4-8-4z"/><path fill="#e3eaec" d="M10 7l8 4v9l-8-4z"/><path fill="#bcc8cc" d="M18 11l8-4v9l-8 4z"/><path stroke="#98a6ab" stroke-width="1" stroke-linecap="round" d="M15 7h0M19 5h0M21 8h0M13 12h0M16 16h0M21 13h0M23 16h0M5 27h0M8 31h0M13 29h0M15 27h0M21 28h0M24 32h0M29 30h0M32 27h0M8 22h0M28 21h0M1 35h0M34 34h0M31 16h0"/></svg>'],
+  ['Caramel', '<svg viewBox="0 0 36 36" width="1em" height="1em" stroke="#7a4310" stroke-width=".8" stroke-linejoin="round"><path fill="#f0b252" d="M25 4l10 5-10 5-10-5z"/><path fill="#cf8426" d="M15 9l10 5v11l-10-5z"/><path fill="#a9651a" d="M25 14l10-5v11l-10 5z"/><path fill="#f0b252" d="M11 12l10 5-10 5-10-5z"/><path fill="#cf8426" d="M1 17l10 5v11L1 28z"/><path fill="#a9651a" d="M11 22l10-5v11l-10 5z"/><path d="M6 17l5-2M20 9l5-2" stroke="#ffe0a3" stroke-width="1.5" stroke-linecap="round"/></svg>'],
+  ['Cinnamon', '<svg viewBox="0 0 36 36" width="1em" height="1em" fill="none" stroke-linecap="round"><g stroke="#a8551f" stroke-width="8"><path d="M7 26L27 6"/><path d="M11 32L31 12"/></g><g stroke="#e0a06a" stroke-width="1.3"><path d="M8 24L25 7M13 31L30 14"/><path d="M7 29a3 3 0 1 1 3-3q-1 2-2 0M11 35a3 3 0 1 1 3-3q-1 2-2 0"/></g></svg>']
+];
+document.querySelectorAll('.bar').forEach(bar => {
+  flavors.forEach(([name, icon]) => {
+    const picture = icon.replace('width="1em" height="1em"', 'x="19" y="47" width="28" height="28"');
+    bar.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 66 84" role="img" aria-label="${name}">
+      <path d="M33 26V8H47v5" fill="none" stroke="currentColor" stroke-width="4"/>
+      <path d="M26 20h14v10H26z" fill="currentColor"/>
+      <path d="M25 30h16q22 4 22 18v30q0 4-4 4H7q-4 0-4-4V48q0-14 22-18z" fill="none" stroke="currentColor" stroke-width="3"/>
+      ${picture}</svg>`);
+  });
+});
+const screens = document.getElementById('screens');
+const previous = document.getElementById('previous');
+const next = document.getElementById('next');
+const screenName = document.getElementById('screen-name');
+const Screen = Object.freeze({
+  BREW_LEFT: 'Brew Left', ORDERS: 'Orders', BREW_RIGHT: 'Brew Right'
+});
+const screenOrder = [Screen.BREW_LEFT, Screen.ORDERS, Screen.BREW_RIGHT];
+const navigationTransitions = {
+  [Screen.BREW_LEFT]: { previous: Screen.BREW_LEFT, next: Screen.ORDERS },
+  [Screen.ORDERS]: { previous: Screen.BREW_LEFT, next: Screen.BREW_RIGHT },
+  [Screen.BREW_RIGHT]: { previous: Screen.ORDERS, next: Screen.BREW_RIGHT }
+};
+const ShiftState = Object.freeze({
+  NOT_STARTED: 'Not Started', RUNNING: 'Running', FINISHED: 'Finished'
+});
+const shiftTransitions = {
+  [ShiftState.NOT_STARTED]: { start: ShiftState.RUNNING, reset: ShiftState.NOT_STARTED },
+  [ShiftState.RUNNING]: { timeUp: ShiftState.FINISHED, reset: ShiftState.NOT_STARTED },
+  [ShiftState.FINISHED]: { playAgain: ShiftState.RUNNING, reset: ShiftState.NOT_STARTED }
+};
+let screen = Screen.ORDERS;
+let gesture = null;
+let suppressedClick = null;
+const shift = {
+  state: ShiftState.NOT_STARTED, orders: [], nextOrderNumber: 1, score: 0, failures: 0,
+  end: 0, nextOrderAt: 0, timer: null
+};
+const orderList = document.getElementById('order-list');
+const ordersEmpty = document.getElementById('orders-empty');
+const startButton = document.getElementById('start');
+const shiftStatus = document.getElementById('shift-status');
+
+function updateCounters() {
+  document.getElementById('score').textContent = `Score: ${shift.score}`;
+  document.getElementById('failures').textContent = `Failures: ${shift.failures}`;
+}
+
+function addOrder() {
+  if (shift.state !== ShiftState.RUNNING || Date.now() >= shift.end || shift.orders.length >= 12) return;
+  const flavor = Math.floor(Math.random() * flavors.length);
+  const shots = Math.random() < .5 ? 1 : 2;
+  const order = { number: shift.nextOrderNumber++, flavor, shots };
+  shift.orders.push(order);
+  const [name, icon] = flavors[flavor];
+  const item = document.createElement('li');
+  item.className = 'order';
+  item.value = order.number;
+  item.innerHTML = `<b class="order-number">#${order.number}</b>
+    <span class="order-icons" aria-hidden="true">${icon.repeat(shots)}</span>
+    <span>${name}</span><span class="order-quantity">${shots === 1 ? 'Single' : 'Double'}</span>`;
+  orderList.append(item);
+  ordersEmpty.hidden = true;
+}
+
+function updateShift() {
+  if (shift.state !== ShiftState.RUNNING) return;
+  const now = Date.now();
+  if (now >= shift.end) {
+    transitionShift('timeUp');
+    return;
+  }
+  const remaining = Math.ceil((shift.end - now) / 1000);
+  document.getElementById('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  if (now >= shift.nextOrderAt) {
+    addOrder();
+    shift.nextOrderAt = now + 1000;
+  }
+}
+
+function transitionShift(event) {
+  const nextState = shiftTransitions[shift.state][event];
+  if (!nextState) throw new Error(`Invalid shift event "${event}" in ${shift.state}`);
+  clearInterval(shift.timer);
+  shift.timer = null;
+  shift.state = nextState;
+  gesture = null;
+  suppressedClick = null;
+
+  if (nextState === ShiftState.FINISHED) {
+    document.getElementById('time').textContent = '0:00';
+    shiftStatus.textContent = `Time's up! Score: ${shift.score} \u00b7 Failures: ${shift.failures}`;
+    startButton.textContent = 'Play again';
+    startButton.hidden = false;
+    return;
+  }
+
+  shift.orders = [];
+  shift.nextOrderNumber = 1;
+  shift.score = 0;
+  shift.failures = 0;
+  shift.end = 0;
+  shift.nextOrderAt = 0;
+  orderList.replaceChildren();
+  ordersEmpty.hidden = false;
+  ordersEmpty.textContent = 'Start a shift to receive orders.';
+  updateCounters();
+  document.getElementById('time').textContent = '2:00';
+  shiftStatus.textContent = 'Flavors are not interactive yet.';
+  startButton.textContent = 'Start shift';
+  startButton.hidden = nextState === ShiftState.RUNNING;
+  if (nextState === ShiftState.NOT_STARTED) return;
+
+  const now = Date.now();
+  shift.end = now + 120000;
+  shift.nextOrderAt = now + 1000;
+  ordersEmpty.textContent = 'Waiting for orders.';
+  screen = Screen.ORDERS;
+  renderNavigation(false);
+  addOrder();
+  shift.timer = setInterval(updateShift, 100);
+}
+
+function renderNavigation(animate = true) {
+  const destinations = navigationTransitions[screen];
+  screenName.textContent = screen;
+  previous.disabled = destinations.previous === screen;
+  next.disabled = destinations.next === screen;
+  previous.setAttribute('aria-label', previous.disabled ? 'No previous screen' : `Go to ${destinations.previous}`);
+  next.setAttribute('aria-label', next.disabled ? 'No next screen' : `Go to ${destinations.next}`);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  screens.scrollTo({ left: screenOrder.indexOf(screen) * screens.clientWidth, behavior: animate && !reducedMotion ? 'smooth' : 'instant' });
+}
+
+function navigate(event) {
+  const nextScreen = navigationTransitions[screen][event];
+  if (!nextScreen) throw new Error(`Invalid navigation event "${event}" in ${screen}`);
+  screen = nextScreen;
+  renderNavigation();
+}
+
+previous.addEventListener('click', () => navigate('previous'));
+next.addEventListener('click', () => navigate('next'));
+startButton.addEventListener('click', () => transitionShift(shift.state === ShiftState.FINISHED ? 'playAgain' : 'start'));
+document.getElementById('reset').addEventListener('click', () => transitionShift('reset'));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateShift();
+});
+screens.addEventListener('pointerdown', event => {
+  suppressedClick = null;
+  if (event.pointerType !== 'touch' || !event.isPrimary) return;
+  const owner = event.target.closest('.screen');
+  if (!owner) return;
+  gesture = {
+    id: event.pointerId, x: event.clientX, y: event.clientY,
+    maxMovement: 0, owner
+  };
+  event.target.setPointerCapture(event.pointerId);
+});
+screens.addEventListener('pointermove', event => {
+  if (!gesture || event.pointerId !== gesture.id) return;
+  gesture.maxMovement = Math.max(gesture.maxMovement, Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y));
+});
+screens.addEventListener('pointerup', event => {
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const dx = event.clientX - gesture.x;
+  const dy = event.clientY - gesture.y;
+  if (Math.max(gesture.maxMovement, Math.hypot(dx, dy)) > 32) {
+    suppressedClick = { owner: gesture.owner, time: performance.now() };
+  }
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) navigate(dx < 0 ? 'next' : 'previous');
+  gesture = null;
+});
+screens.addEventListener('pointercancel', event => {
+  if (gesture && event.pointerId === gesture.id) gesture = null;
+});
+// A touch-generated click can report itself as a mouse click on iOS.
+screens.addEventListener('click', event => {
+  if (!suppressedClick || event.detail === 0) return;
+  const { owner, time } = suppressedClick;
+  suppressedClick = null;
+  if (performance.now() - time >= 1000 || (event.target !== screens && !owner.contains(event.target))) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+addEventListener('resize', () => renderNavigation(false));
+transitionShift('reset');
+renderNavigation(false);
+</script>
+</body>
+</html>
