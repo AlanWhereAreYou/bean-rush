@@ -18,13 +18,13 @@ One state machine for the game; initially Not Started.
 ### Requirements
 - Starting a new shift with Start shift or Play again clears machines and orders, zeros the score and failures, opens Orders, adds the first order, and starts the two-minute timer and order arrivals.
 - Pause automatically when the game tab becomes hidden, the browser is backgrounded, or the tab is suspended. Resume automatically only when the game tab is visible in the foreground and no longer suspended.
-- While Paused, preserve the remaining shift time, machine states and progress, order states and assignments, score, and failures. Pause order arrival timing, timed feedback, and game audio.
-- Resuming continues the same shift from its preserved state without clearing anything, adding an immediate order, or counting paused time toward any gameplay timer.
+- All gameplay timers advance only while Running: shift duration, brewing, readiness, overflow, order arrivals, and timed feedback. While Paused, preserve each timer's progress, machine states, order states and assignments, score, and failures; pause game audio.
+- Resuming continues the same shift and each timer from its remaining progress, including the time until the next order arrival. Do not clear anything, add immediate or catch-up orders, or count paused time toward any gameplay timer.
 - Not Started and Finished do not automatically enter Running when the game is restored.
 - Entering Finished stops gameplay and freezes the score and failures until Reset or a new shift. Ignore unfinished drinks, including Ready and Overflowing drinks, without awarding points or counting additional failures.
+- Shift expiry takes precedence over player actions and machine transitions occurring at the same instant.
 - Machine actions, timed machine transitions, order transitions, and order arrivals occur only while Running.
 - Reset clears machines and orders, zeros the score and failures, and restores the timer to two minutes without starting it. Clearing drinks and orders on Reset or a new shift does not count discards or complete orders.
-- Provide Start shift, Reset, and Play again controls.
 - Show Start shift in an overlay before gameplay.
 - At time's up, show a completion banner with the final score, failure count, and Play again control. Show score and failure counters only in this banner.
 - While Paused, show a pause overlay until automatic resume.
@@ -32,10 +32,10 @@ One state machine for the game; initially Not Started.
 
 ## Screen layout
 ### Requirements
-- Stack a shared Header, full-width main area, and Lower Toolbar to fill the display's available width and height, respecting device safe areas.
-- Fit all screens, all 12 order tickets, toolbars, and overlays without horizontal or vertical scrolling.
-- Maximize space for machines and ingredients; do not reserve space for a permanent screen title, start-control footer, or side navigation columns.
-- Make ingredient icons as large as their available space allows in toolbar bottles, order tickets, and cup recipes, preserving their proportions, padding around the artwork, and readable labels. Keep both icons visible on double orders.
+- Stack a shared Header, main area, and Lower Toolbar, each spanning the available width and together filling the available height, respecting device safe areas.
+- Support portrait browser viewports of at least 320 x 568 CSS pixels and landscape browser viewports of at least 568 x 320 CSS pixels.
+- At supported viewport sizes, fit all screens, all 12 order tickets, toolbars, and overlays without horizontal or vertical scrolling.
+- Prioritize available space for machines and ingredients.
 
 #### Header
 - Use the same header on Brew Left, Orders, and Brew Right.
@@ -43,10 +43,8 @@ One state machine for the game; initially Not Started.
 
 #### Brew Machine Area
 - Fill the space between the header and lower toolbar with six machines in three rows of two.
-- Use the full width for the machines, with no navigation buttons beside them.
 
 #### Lower Toolbar
-- Span the full width below the main area.
 - Arrange Scroll Left, the active brew screen's five ingredient controls, and Scroll Right from left to right.
 - Keep navigation buttons in the lower toolbar on Orders as well; show an Orders label in the middle instead of ingredient controls.
 
@@ -60,14 +58,12 @@ One derived capacity state for the board; initially Not Full. Count both Not Sta
 | Full | 12 uncompleted orders | Do not add orders |
 
 ### Requirements
-- After the first order on shift start, arrival ticks occur every second.
-- After a pause, continue the remaining time until the next arrival tick; do not add catch-up orders for paused time.
+- After the first order on shift start, arrival ticks occur approximately every second.
 - Number incoming orders sequentially starting at 1 each shift. Assign a number only when an order arrives; never reuse completed order numbers.
 - Show only Not Started orders in the multi-line list; hide orders as soon as they become Started.
-- Present orders as receipt-style tickets on a cafe-themed board, with a visible count of all uncompleted orders out of 12, including hidden Started orders.
+- Show a count of all uncompleted orders out of 12, including hidden Started orders.
 - Add new orders to the end of the list.
 - Remove Completed orders from the order queue.
-- Slide visible tickets left/up when an order becomes Started.
 - When a discarded drink returns its order to Not Started, show that order again with its original number, in ascending order-number position.
 - When all uncompleted orders are Started, show an empty-board message instead of blank ticket slots.
 
@@ -77,7 +73,7 @@ One state machine per arriving order, with up to 12 uncompleted orders at a time
 
 | State | Event | Next state and effects |
 | --- | --- | --- |
-| Not Started | A matching drink enters Brewing and this is the oldest matching Not Started order | Started; assign the order to that drink |
+| Not Started | Selected under the Brewing matching rules | Started; assign the order to that drink |
 | Started | Its assigned drink is discarded | Not Started; clear the assignment |
 | Started | Its assigned drink completes successfully | Completed; clear the assignment |
 
@@ -85,7 +81,6 @@ One state machine per arriving order, with up to 12 uncompleted orders at a time
 - Randomize each order as a single or double of one flavor; singles use small cups and doubles use large cups.
 - Offer coffee bean, chocolate, sugar, caramel, and cinnamon.
 - Show each order's number and flavor. Indicate quantity with one or two ingredient icons; include the shot count in the ticket's accessible label.
-- Center double-ingredient icons together as a pair with a small gap, rather than spreading them across the ticket.
 - Assign each order to at most one drink, and each drink to at most one order.
 - Started orders are unavailable for assignment to other drinks.
 - An overflowing drink keeps its order Started until the drink is discarded.
@@ -98,33 +93,31 @@ One state machine per machine, 12 total; each initially Empty.
 | --- | --- | --- |
 | Empty | Flavor pressed, its screen has no flavor target, and this machine is first available | Adding Flavor; create a small cup with one shot |
 | Adding Flavor | Flavor pressed on its screen | Adding Flavor; add a shot, making the cup large from the second shot onward |
-| Adding Flavor | Pour pressed | Brewing; release the screen's flavor target and assign the oldest matching Not Started order, if one exists |
+| Adding Flavor | Pour pressed | Brewing; release the screen's flavor target and apply the matching rules below |
 | Adding Flavor | Drink double-tapped | Empty; discard, count one failure, and release the flavor target |
 | Brewing | Minimum fill reached | Ready |
-| Brewing | Drink double-tapped | Empty; stop pouring, discard, return any assigned order to Not Started, and count one failure |
-| Ready | Pour pressed and the drink has an assigned order | Empty; stop pouring, mark the assigned order Completed, award one point, and show a success toast |
+| Brewing | Drink double-tapped | Empty; stop pouring, discard, and count one failure |
+| Ready | Pour pressed and the drink has an assigned order | Empty; stop pouring, complete successfully, award one point, and show a success toast |
 | Ready | Pour pressed and the drink has no assigned order | Empty; stop pouring, discard, and count one failure |
 | Ready | Five-second completion window expires | Overflowing; count one failure and continue pouring |
-| Ready | Drink double-tapped | Empty; stop pouring, discard, return any assigned order to Not Started, and count one failure |
-| Overflowing | Drink double-tapped | Empty; stop pouring, discard, and return any assigned order to Not Started without counting another failure |
+| Ready | Drink double-tapped | Empty; stop pouring, discard, and count one failure |
+| Overflowing | Drink double-tapped | Empty; stop pouring and discard without counting another failure |
 
 ### Requirements
 - The pour control is available only in Adding Flavor and Ready.
 - Minimum fill takes 10 seconds for a small cup and 20 seconds for a large cup.
-- Advance brewing, readiness, and overflow timing only while the shift is Running; preserve the remaining time in each state while Paused.
 - Ready begins at minimum fill; pouring continues through Ready and Overflowing until a transition stops it.
 - Match and assign an order only when a drink enters Brewing. All flavor types and shot quantities must match exactly; choose the lowest-numbered matching Not Started order.
 - If no eligible order matches, allow the drink to brew without an assignment. Do not assign orders that arrive or become available later; stopping that drink in Ready automatically discards it.
+- Assignment, discard, and successful completion update the order according to the Orders state machine.
 - Success and discard are transition effects, not persistent machine states; both remove the cup and free the machine.
 - Feedback may remain visible after a machine becomes Empty.
-- Show takeaway-style cups centered beneath each machine's spouts.
-- Show an icon for every added flavor beside its cup, with that flavor's shot count. Keep the cup centered independently of the recipe icons.
+- Show an icon for every added flavor beside its cup, with that flavor's shot count.
 - Divide each station into two full-width, non-overlapping interaction zones: the entire upper half starts/stops pouring, and the entire lower half accepts double-taps to discard.
-- Preserve the visible pour control, spouts, cup, recipe icons, and feedback while expanding the hit areas. Preserve the existing state-based availability of both controls.
 - Find the first free machine from top to bottom, going left to right within each row.
 - Allow additional shots and mixed flavors.
 - Visually distinguish the cup in Adding Flavor.
-- Show an overflowing drink and an icon over its cup while it is overflowing.
+- Show the overflowing drink and an icon over its cup until the cup is cleared.
 - Double-tapping is the only interaction in the drink click area and must not interfere with other taps.
 - Brewing continues while another in-game screen is visible and the shift is Running; the player must visit the brew screen to see its status.
 
@@ -167,7 +160,15 @@ One state machine for the visible screen.
 - Activate gameplay controls on touch release, accepting small finger movements.
 - Activate each tap only once without blocking rapid consecutive taps.
 - Show brewing progress, completion, and failure states.
-- Keep failure toasts visible for the same duration as success toasts; the overflowing drink and icon remain visible until the cup is cleared.
+- Keep failure toasts visible for the same duration as success toasts.
 - Play sounds for taps, brewing, success, failure, and shift completion.
 - Support light and dark themes.
-- Keep ingredient artwork recognizable in dark mode: use a thin cream outline following the artwork's shape, with a faint glow, on order-ticket and cup-recipe icons. Retain the original colors and do not use rectangular backings. Toolbar icons retain their light button backgrounds.
+
+## Visual styling
+### Requirements
+- Design goal: maximize ingredient artwork size in toolbar bottles, order tickets, and cup recipes, subject to preserved proportions, surrounding padding, readable labels, and no clipping. Keep both icons visible on double orders.
+- Present orders as receipt-style tickets on a cafe-themed board.
+- Center double-ingredient icons together with a small gap.
+- Slide visible tickets left/up when an order becomes Started.
+- Show takeaway-style cups centered beneath each machine's spouts, independently of the recipe icons.
+- In dark mode, use thin cream outlines with a faint glow around order-ticket and cup-recipe artwork. Retain original colors without rectangular backings; keep light backgrounds on toolbar buttons.
