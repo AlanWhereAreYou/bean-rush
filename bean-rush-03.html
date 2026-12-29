@@ -16,25 +16,29 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; overflow: hidden; }
 body {
-  max-width: 520px;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   margin: auto;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   background: var(--page);
   color: var(--ink);
   font: 16px system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
 }
-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-h1 { margin: 0; font: 700 20px Georgia, serif; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+h1 { margin: 0; font: 700 clamp(16px, 5vw, 20px) Georgia, serif; }
 #version { display: block; font: 11px system-ui; opacity: .6; }
-#stats { font-size: 12px; text-align: center; }
-#time { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+#stats { font-size: 10px; text-align: center; }
+#time { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
 .shift-button {
   padding: 8px 12px;
   border: 2px solid var(--ink);
@@ -45,22 +49,34 @@ h1 { margin: 0; font: 700 20px Georgia, serif; }
   cursor: pointer;
   touch-action: manipulation;
 }
-#reset { background: none; color: var(--ink); }
-#screen-name { margin: auto 0 0; text-align: center; font-size: 18px; }
+#reset { justify-self: end; background: none; color: var(--ink); }
+#screen-name { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 main {
-  flex: 0 1 auto;
+  position: relative;
+  container-type: size;
+  flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 56px;
-  grid-template-rows: minmax(0, 692px) auto;
-  gap: 10px 4px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+#toolbar {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 6px;
+  height: clamp(52px, 22cqw, 140px);
+  max-height: 20dvh;
+  min-height: 0;
 }
 .bumper {
-  grid-row: 1 / 3;
+  grid-row: 1;
   min-height: 0;
   padding: 4px;
   border: 2px solid var(--ink);
-  border-radius: 20px;
+  border-radius: 10px;
   background: #ffffff33;
   color: var(--ink);
   cursor: pointer;
@@ -71,25 +87,28 @@ main {
 #previous { grid-column: 1; }
 #next { grid-column: 3; }
 #screens {
-  grid-column: 2;
+  grid-column: 1;
   grid-row: 1;
   min-width: 0;
   min-height: 0;
   display: flex;
   overflow: hidden;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
 }
 .screen {
   flex: 0 0 100%;
   min-width: 0;
+  min-height: 0;
+  transform: translate3d(var(--screen-offset, -100%), 0, 0);
+  transition: transform var(--slide-duration, 0ms) ease-out;
 }
 .brew-screen {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 .bank {
-  flex: 0 1 576px;
+  flex: 1;
   min-height: 0;
   padding: 6px;
   display: grid;
@@ -121,9 +140,9 @@ main {
   position: relative;
   width: auto;
   max-width: 85%;
-  height: min(62px, 34%);
+  height: 34%;
   aspect-ratio: 1;
-  margin: 4px auto 0;
+  margin: min(4px, 2cqh) auto 0;
   border: 5px solid #bdb9dd;
   border-radius: 50%;
   background: #242140;
@@ -218,12 +237,13 @@ main {
 .head {
   position: relative;
   width: min(100px, 90%);
-  height: min(30px, 17%);
-  margin: min(12px, 5%) auto 0;
+  height: 17%;
+  margin: min(12px, 3cqh) auto 0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'%3E%3Crect x='2' y='3' width='32' height='7' rx='3.5' fill='%2315132a'/%3E%3Crect x='30' y='0' width='40' height='8' rx='2' fill='%23d8d6ea'/%3E%3Cpath d='M36 8h28l-5 8H41z' fill='%23bdb9dd'/%3E%3Cpath d='M47 13C41 14 38 18 38 25M53 13C59 14 62 18 62 25' fill='none' stroke='%23bdb9dd' stroke-width='10'/%3E%3Cg fill='%2315132a' stroke='%23eeedf8' stroke-width='1.5'%3E%3Cellipse cx='38' cy='25' rx='5' ry='2.6'/%3E%3Cellipse cx='62' cy='25' rx='5' ry='2.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 .bar {
-  flex: 0 1 106px;
+  grid-column: 2;
+  grid-row: 1;
   min-height: 0;
   padding: 4px;
   display: flex;
@@ -233,11 +253,11 @@ main {
   border-radius: 6px;
   background: #7a4b2a;
   color: #2d2a4a;
+  touch-action: pan-y pinch-zoom;
 }
 .bar > button {
   width: 19%;
-  max-width: 76px;
-  height: min(84px, 100%);
+  height: 100%;
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -248,6 +268,18 @@ main {
 }
 .bar > button:disabled { opacity: .5; cursor: default; }
 .bar > button > svg { display: block; width: 100%; height: 100%; padding: 3px; }
+#orders-toolbar {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  border-radius: 8px;
+  background: #ffffff22;
+  font-size: 14px;
+}
+#orders-toolbar span { font-size: 11px; opacity: .75; }
 .orders {
   --ticket: #fff9ec;
   --ticket-ink: #483526;
@@ -377,12 +409,39 @@ main {
     --ticket-muted: #d6c6a9;
   }
 }
-footer { grid-column: 2; grid-row: 2; text-align: center; font-size: 13px; }
-footer p { margin: 0; }
-#shift-status { margin-bottom: 6px; }
+#shift-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: #102b24bb;
+  backdrop-filter: blur(3px);
+}
+.shift-banner {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: min(16px, 3cqh);
+  padding: min(28px, 4cqh) 16px;
+  border: 2px solid #d6ad70;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: 0 8px 32px #0005;
+  text-align: center;
+}
+#overlay-title { margin: 0; font: 700 24px Georgia, serif; }
+#shift-status { margin: 0; font-size: 13px; }
+#results { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 16px; font-size: 18px; font-weight: 700; }
 [hidden] { display: none !important; }
 @media (orientation: landscape) and (max-height: 500px) {
-  body { max-width: 900px; }
+  .orders { --order-columns: 4; --order-rows: 3; }
+}
+@media (min-width: 700px) {
   .orders { --order-columns: 4; --order-rows: 3; }
 }
 @media (orientation: landscape) and (max-height: 350px) {
@@ -392,18 +451,15 @@ footer p { margin: 0; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v3.0.2</small></h1>
+  <h1>Bean Rush<small id="version">v3.0.3</small></h1>
   <div id="stats">
+    <span>Time Remaining</span>
     <b id="time">2:00</b>
-    <span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span>
   </div>
   <button class="shift-button" id="reset" type="button">Reset</button>
 </header>
 <h2 id="screen-name" aria-live="polite">Orders</h2>
-<main>
-  <button class="bumper" id="previous" type="button" aria-label="Go to Brew Left">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
-  </button>
+<main id="game">
   <div id="screens">
     <section class="screen brew-screen" aria-label="Brew Left">
       <div class="bank" aria-label="Six empty machines">
@@ -414,7 +470,6 @@ footer p { margin: 0; }
         <div class="machine"><div class="spout"></div><div class="head"></div></div>
         <div class="machine"><div class="spout"></div><div class="head"></div></div>
       </div>
-      <div class="bar" aria-label="Flavor containers"></div>
     </section>
     <section class="screen" aria-label="Orders">
       <div class="orders">
@@ -432,16 +487,27 @@ footer p { margin: 0; }
         <div class="machine"><div class="spout"></div><div class="head"></div></div>
         <div class="machine"><div class="spout"></div><div class="head"></div></div>
       </div>
-      <div class="bar" aria-label="Flavor containers"></div>
     </section>
   </div>
-  <button class="bumper" id="next" type="button" aria-label="Go to Brew Right">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
-  </button>
-  <footer>
-    <p id="shift-status" role="status">Choose Start shift to play.</p>
-    <button class="shift-button" id="start" type="button">Start shift</button>
-  </footer>
+  <nav id="toolbar" aria-label="Screen navigation and ingredients">
+    <button class="bumper" id="previous" type="button" aria-label="Go to Brew Left">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+    </button>
+    <div class="bar" aria-label="Brew Left ingredients" hidden></div>
+    <div class="bar" aria-label="Brew Right ingredients" hidden></div>
+    <div id="orders-toolbar"><b>Orders</b><span>Brew on either side</span></div>
+    <button class="bumper" id="next" type="button" aria-label="Go to Brew Right">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+    </button>
+  </nav>
+  <section id="shift-overlay" aria-labelledby="overlay-title">
+    <div class="shift-banner">
+      <h2 id="overlay-title">Ready to brew?</h2>
+      <p id="shift-status" role="status">Fill orders in two minutes. Double-tap cups to discard.</p>
+      <div id="results" hidden><span id="score">Score: 0</span><span id="failures">Failures: 0</span></div>
+      <button class="shift-button" id="start" type="button">Start shift</button>
+    </div>
+  </section>
 </main>
 <script>
 const flavors = [
@@ -452,6 +518,8 @@ const flavors = [
   ['Cinnamon', '<svg viewBox="0 0 36 36" width="1em" height="1em" fill="none" stroke-linecap="round"><g stroke="#a8551f" stroke-width="8"><path d="M7 26L27 6"/><path d="M11 32L31 12"/></g><g stroke="#e0a06a" stroke-width="1.3"><path d="M8 24L25 7M13 31L30 14"/><path d="M7 29a3 3 0 1 1 3-3q-1 2-2 0M11 35a3 3 0 1 1 3-3q-1 2-2 0"/></g></svg>']
 ];
 const screens = document.getElementById('screens');
+const game = document.getElementById('game');
+const toolbar = document.getElementById('toolbar');
 const previous = document.getElementById('previous');
 const next = document.getElementById('next');
 const screenName = document.getElementById('screen-name');
@@ -461,7 +529,7 @@ const startButton = document.getElementById('start');
 const shiftStatus = document.getElementById('shift-status');
 const SHIFT_DURATION = 120000;
 const ORDER_INTERVAL = 1000;
-const READY_WINDOW = 3000;
+const READY_WINDOW = 5000;
 const FEEDBACK_DURATION = 900;
 const DOUBLE_TAP_WINDOW = 350;
 const TAP_MOVEMENT = 32;
@@ -795,7 +863,18 @@ function renderOrderBoard() {
 
 function renderGame() {
   const running = shift.state === ShiftState.RUNNING;
+  const finished = shift.state === ShiftState.FINISHED;
   document.body.classList.toggle('game-paused', !running);
+  document.getElementById('shift-overlay').hidden = running;
+  document.getElementById('results').hidden = !finished;
+  document.getElementById('overlay-title').textContent = {
+    [ShiftState.NOT_STARTED]: 'Ready to brew?',
+    [ShiftState.RUNNING]: '',
+    [ShiftState.PAUSED]: 'Paused',
+    [ShiftState.FINISHED]: 'Shift complete'
+  }[shift.state];
+  screens.inert = !running;
+  toolbar.inert = !running;
   const remaining = Math.ceil((SHIFT_DURATION - shift.elapsed) / 1000);
   document.getElementById('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   document.getElementById('score').textContent = `Score: ${shift.score}`;
@@ -803,10 +882,10 @@ function renderGame() {
   startButton.hidden = shift.state !== ShiftState.NOT_STARTED && shift.state !== ShiftState.FINISHED;
   startButton.textContent = shift.state === ShiftState.FINISHED ? 'Play again' : 'Start shift';
   shiftStatus.textContent = {
-    [ShiftState.NOT_STARTED]: 'Choose Start shift to play.',
-    [ShiftState.RUNNING]: 'Double-tap a cup to discard.',
-    [ShiftState.PAUSED]: 'Paused. Return to the game to resume.',
-    [ShiftState.FINISHED]: `Time's up! Score: ${shift.score} \u00b7 Failures: ${shift.failures}`
+    [ShiftState.NOT_STARTED]: 'Fill orders in two minutes. Double-tap cups to discard.',
+    [ShiftState.RUNNING]: '',
+    [ShiftState.PAUSED]: 'Your shift will resume automatically when you return.',
+    [ShiftState.FINISHED]: "Time's up!"
   }[shift.state];
   renderOrderBoard();
   machines.forEach(renderMachine);
@@ -820,12 +899,17 @@ function renderGame() {
 function renderNavigation(animate = true) {
   const destinations = navigationTransitions[screen];
   screenName.textContent = screen;
+  document.querySelectorAll('.bar').forEach((bar, bank) => {
+    bar.hidden = screen !== (bank === 0 ? Screen.BREW_LEFT : Screen.BREW_RIGHT);
+  });
+  document.getElementById('orders-toolbar').hidden = screen !== Screen.ORDERS;
   previous.disabled = destinations.previous === screen;
   next.disabled = destinations.next === screen;
   previous.setAttribute('aria-label', previous.disabled ? 'No previous screen' : `Go to ${destinations.previous}`);
   next.setAttribute('aria-label', next.disabled ? 'No next screen' : `Go to ${destinations.next}`);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  screens.scrollTo({ left: screenOrder.indexOf(screen) * screens.clientWidth, behavior: animate && !reducedMotion ? 'smooth' : 'instant' });
+  screens.style.setProperty('--slide-duration', animate && !reducedMotion ? '120ms' : '0ms');
+  screens.style.setProperty('--screen-offset', `${-screenOrder.indexOf(screen) * 100}%`);
 }
 
 function navigate(event) {
@@ -901,12 +985,12 @@ addEventListener('pagehide', () => { lifecycle.pageHidden = true; syncLifecycle(
 addEventListener('pageshow', () => { lifecycle.pageHidden = false; lifecycle.focused = document.hasFocus(); syncLifecycle(); });
 document.addEventListener('freeze', () => { lifecycle.frozen = true; syncLifecycle(); });
 document.addEventListener('resume', () => { lifecycle.frozen = false; syncLifecycle(); });
-screens.addEventListener('pointerdown', event => {
+game.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'touch') {
     recentTouches = [];
     return;
   }
-  const owner = event.target.closest('.screen');
+  const owner = event.target.closest('.screen, .bar');
   if (!owner) return;
   touches.set(event.pointerId, {
     x: event.clientX, y: event.clientY, maxMovement: 0, owner, primary: event.isPrimary,
@@ -914,11 +998,11 @@ screens.addEventListener('pointerdown', event => {
   });
   owner.setPointerCapture(event.pointerId);
 });
-screens.addEventListener('pointermove', event => {
+game.addEventListener('pointermove', event => {
   const touch = touches.get(event.pointerId);
   if (touch) touch.maxMovement = Math.max(touch.maxMovement, Math.hypot(event.clientX - touch.x, event.clientY - touch.y));
 });
-screens.addEventListener('pointerup', event => {
+game.addEventListener('pointerup', event => {
   const touch = touches.get(event.pointerId);
   if (!touch) return;
   touches.delete(event.pointerId);
@@ -933,21 +1017,21 @@ screens.addEventListener('pointerup', event => {
     lastDrinkTap = null;
   }
 });
-screens.addEventListener('pointercancel', event => {
+game.addEventListener('pointercancel', event => {
   touches.delete(event.pointerId);
   lastDrinkTap = null;
 });
 // A touch-generated click can report itself as a mouse click on iOS.
-screens.addEventListener('click', event => {
+game.addEventListener('click', event => {
   if (event.detail === 0) return;
   const index = recentTouches.findIndex(touch => performance.now() - touch.time < 1000 &&
-    (event.target === screens || touch.owner.contains(event.target)));
+    (event.target === screens || event.target === toolbar || event.target === game || touch.owner.contains(event.target)));
   if (index < 0) return;
   recentTouches.splice(index, 1);
   event.preventDefault();
   event.stopPropagation();
 }, true);
-screens.addEventListener('click', event => {
+game.addEventListener('click', event => {
   const button = event.target.closest('[data-action], [data-flavor]');
   if (button && !button.disabled) activateControl(button, event);
 });

@@ -24,9 +24,30 @@ One state machine for the game; initially Not Started.
 - Entering Finished stops gameplay and freezes the score and failures until Reset or a new shift. Ignore unfinished drinks, including Ready and Overflowing drinks, without awarding points or counting additional failures.
 - Machine actions, timed machine transitions, order transitions, and order arrivals occur only while Running.
 - Reset clears machines and orders, zeros the score and failures, and restores the timer to two minutes without starting it. Clearing drinks and orders on Reset or a new shift does not count discards or complete orders.
-- Show the remaining time, score, and failures.
 - Provide Start shift, Reset, and Play again controls.
-- At time's up, show the final score and offer to play again.
+- Show Start shift in an overlay before gameplay.
+- At time's up, show a completion banner with the final score, failure count, and Play again control. Show score and failure counters only in this banner.
+- While Paused, show a pause overlay until automatic resume.
+- Keep the shared header and Reset control visible and accessible while overlays are shown.
+
+## Screen layout
+### Requirements
+- Stack a shared Header, full-width main area, and Lower Toolbar to fill the display's available width and height, respecting device safe areas.
+- Fit all screens, all 12 order tickets, toolbars, and overlays without horizontal or vertical scrolling.
+- Maximize space for machines and ingredients; do not reserve space for a permanent screen title, start-control footer, or side navigation columns.
+
+#### Header
+- Use the same header on Brew Left, Orders, and Brew Right.
+- Arrange three segments from left to right: Bean Rush with the version as a subtitle, Time Remaining, and Reset.
+
+#### Brew Machine Area
+- Fill the space between the header and lower toolbar with six machines in three rows of two.
+- Use the full width for the machines, with no navigation buttons beside them.
+
+#### Lower Toolbar
+- Span the full width below the main area.
+- Arrange Scroll Left, the active brew screen's five ingredient controls, and Scroll Right from left to right.
+- Keep navigation buttons in the lower toolbar on Orders as well; show an Orders label in the middle instead of ingredient controls.
 
 ## Order board
 ### State Machine
@@ -81,7 +102,7 @@ One state machine per machine, 12 total; each initially Empty.
 | Brewing | Drink double-tapped | Empty; stop pouring, discard, return any assigned order to Not Started, and count one failure |
 | Ready | Pour pressed and the drink has an assigned order | Empty; stop pouring, mark the assigned order Completed, award one point, and show a success toast |
 | Ready | Pour pressed and the drink has no assigned order | Empty; stop pouring, discard, and count one failure |
-| Ready | Three-second completion window expires | Overflowing; count one failure and continue pouring |
+| Ready | Five-second completion window expires | Overflowing; count one failure and continue pouring |
 | Ready | Drink double-tapped | Empty; stop pouring, discard, return any assigned order to Not Started, and count one failure |
 | Overflowing | Drink double-tapped | Empty; stop pouring, discard, and return any assigned order to Not Started without counting another failure |
 
@@ -94,7 +115,6 @@ One state machine per machine, 12 total; each initially Empty.
 - If no eligible order matches, allow the drink to brew without an assignment. Do not assign orders that arrive or become available later; stopping that drink in Ready automatically discards it.
 - Success and discard are transition effects, not persistent machine states; both remove the cup and free the machine.
 - Feedback may remain visible after a machine becomes Empty.
-- Show six machines on each brew screen, arranged in three rows of two.
 - Show takeaway-style cups centered beneath each machine's spouts.
 - Give each station two click areas: pour and drink.
 - Find the first free machine from top to bottom, going left to right within each row.
@@ -131,8 +151,9 @@ One state machine for the visible screen.
 ### Requirements
 - Swipe right or use the left bumper to navigate left.
 - Swipe left or use the right bumper to navigate right.
+- Use a responsive 120 ms slide between adjacent screens. Accept rapid consecutive swipes without waiting for an earlier slide to finish; immediately retarget the slide from its current position.
+- Navigate instantly when reduced motion is requested, and keep the selected screen aligned after resizing.
 - Navigation does not change machine states.
-- Provide wide left and right navigation bumpers on either side of each screen, extending to the bottom of the game UI.
 
 ## Controls and feedback
 ### Requirements
@@ -144,6 +165,4 @@ One state machine for the visible screen.
 - Show brewing progress, completion, and failure states.
 - Keep failure toasts visible for the same duration as success toasts; the overflowing drink and icon remain visible until the cup is cleared.
 - Play sounds for taps, brewing, success, failure, and shift completion.
-- Keep the game title at the top and anchor the rest of the game UI to the bottom.
-- Fit every screen, including all 12 orders and controls, within the display without requiring vertical or horizontal scrolling.
 - Support light and dark themes.
