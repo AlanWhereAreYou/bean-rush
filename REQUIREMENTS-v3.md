@@ -35,6 +35,7 @@ One state machine for the game; initially Not Started.
 - Stack a shared Header, full-width main area, and Lower Toolbar to fill the display's available width and height, respecting device safe areas.
 - Fit all screens, all 12 order tickets, toolbars, and overlays without horizontal or vertical scrolling.
 - Maximize space for machines and ingredients; do not reserve space for a permanent screen title, start-control footer, or side navigation columns.
+- Make ingredient icons as large as their available space allows in toolbar bottles, order tickets, and cup recipes, preserving their proportions, padding around the artwork, and readable labels. Keep both icons visible on double orders.
 
 #### Header
 - Use the same header on Brew Left, Orders, and Brew Right.
@@ -83,7 +84,7 @@ One state machine per arriving order, with up to 12 uncompleted orders at a time
 ### Requirements
 - Randomize each order as a single or double of one flavor; singles use small cups and doubles use large cups.
 - Offer coffee bean, chocolate, sugar, caramel, and cinnamon.
-- Show each order's number, flavor, and quantity.
+- Show each order's number and flavor. Indicate quantity with one or two ingredient icons; include the shot count in the ticket's accessible label.
 - Assign each order to at most one drink, and each drink to at most one order.
 - Started orders are unavailable for assignment to other drinks.
 - An overflowing drink keeps its order Started until the drink is discarded.
@@ -116,7 +117,9 @@ One state machine per machine, 12 total; each initially Empty.
 - Success and discard are transition effects, not persistent machine states; both remove the cup and free the machine.
 - Feedback may remain visible after a machine becomes Empty.
 - Show takeaway-style cups centered beneath each machine's spouts.
-- Give each station two click areas: pour and drink.
+- Show an icon for every added flavor beside its cup, with that flavor's shot count. Keep the cup centered independently of the recipe icons.
+- Divide each station into two full-width, non-overlapping interaction zones: the entire upper half starts/stops pouring, and the entire lower half accepts double-taps to discard.
+- Preserve the visible pour control, spouts, cup, recipe icons, and feedback while expanding the hit areas. Preserve the existing state-based availability of both controls.
 - Find the first free machine from top to bottom, going left to right within each row.
 - Allow additional shots and mixed flavors.
 - Visually distinguish the cup in Adding Flavor.
@@ -166,3 +169,4 @@ One state machine for the visible screen.
 - Keep failure toasts visible for the same duration as success toasts; the overflowing drink and icon remain visible until the cup is cleared.
 - Play sounds for taps, brewing, success, failure, and shift completion.
 - Support light and dark themes.
+- Keep ingredient artwork recognizable in dark mode: use a thin cream outline following the artwork's shape, with a faint glow, on order-ticket and cup-recipe icons. Retain the original colors and do not use rectangular backings. Toolbar icons retain their light button backgrounds.

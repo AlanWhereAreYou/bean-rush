@@ -137,31 +137,43 @@ main {
   box-shadow: inset 0 -6px 0 #6c679c;
 }
 .spout {
-  position: relative;
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 50%;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pour-label {
+  position: absolute;
+  top: min(4px, 2cqh);
+  left: 50%;
+  transform: translateX(-50%);
   width: auto;
   max-width: 85%;
-  height: 34%;
+  height: 68%;
   aspect-ratio: 1;
-  margin: min(4px, 2cqh) auto 0;
   border: 5px solid #bdb9dd;
   border-radius: 50%;
   background: #242140;
   opacity: .5;
   display: grid;
   place-items: center;
-  padding: 0;
-  color: #fff;
   font: 700 min(12px, 8cqh, 10cqw) system-ui;
-  cursor: pointer;
-  touch-action: manipulation;
+  pointer-events: none;
 }
-.spout:not(:disabled) { opacity: 1; background: #315a83; }
-.machine[data-state="Ready"] .spout { background: #246c3c; border-color: #9af4ae; }
+.spout:not(:disabled) .pour-label { opacity: 1; background: #315a83; }
+.machine[data-state="Ready"] .pour-label { background: #246c3c; border-color: #9af4ae; }
 .spout:disabled { cursor: default; }
 .drink {
   position: absolute;
   z-index: 1;
-  inset: 54% 3% 7%;
+  inset: 50% 0 0;
+  width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -171,11 +183,14 @@ main {
   touch-action: manipulation;
 }
 .drink:disabled { cursor: default; }
+.drink-contents { position: absolute; inset: 8% 3% 14%; }
 .cup { position: absolute; left: 50%; bottom: 0; width: 48%; height: 85%; transform: translateX(-50%); overflow: visible; }
 .cup.large { width: 60%; height: 100%; }
 .machine[data-state="Adding Flavor"] .cup { filter: drop-shadow(0 0 3px #ffd65a); }
-.recipe { position: absolute; inset: 0 0 0 70%; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-size: min(10px, 8cqh, 5cqw); }
-.recipe span { display: block; white-space: nowrap; }
+.recipe { position: absolute; inset: 0 0 0 70%; min-width: 0; display: flex; flex-direction: column; gap: min(2px, .4cqh); padding: min(2px, .5cqh); font-size: min(10px, 8cqh, 5cqw); }
+.recipe span { flex: 1; min-height: 0; display: flex; align-items: center; gap: 1px; white-space: nowrap; }
+.recipe svg { flex: 1; min-width: 0; width: 100%; height: 100%; }
+.recipe b { flex: none; font-weight: 600; }
 .stream {
   display: none;
   position: absolute;
@@ -235,10 +250,14 @@ main {
   .stream, .spill { animation: none; }
 }
 .head {
-  position: relative;
+  position: absolute;
+  top: calc(34% + min(4px, 2cqh) + min(12px, 3cqh));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
   width: min(100px, 90%);
   height: 17%;
-  margin: min(12px, 3cqh) auto 0;
+  pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'%3E%3Crect x='2' y='3' width='32' height='7' rx='3.5' fill='%2315132a'/%3E%3Crect x='30' y='0' width='40' height='8' rx='2' fill='%23d8d6ea'/%3E%3Cpath d='M36 8h28l-5 8H41z' fill='%23bdb9dd'/%3E%3Cpath d='M47 13C41 14 38 18 38 25M53 13C59 14 62 18 62 25' fill='none' stroke='%23bdb9dd' stroke-width='10'/%3E%3Cg fill='%2315132a' stroke='%23eeedf8' stroke-width='1.5'%3E%3Cellipse cx='38' cy='25' rx='5' ry='2.6'/%3E%3Cellipse cx='62' cy='25' rx='5' ry='2.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 .bar {
@@ -370,13 +389,15 @@ main {
 .order-header { display: flex; justify-content: space-between; align-items: center; gap: 2px; padding-bottom: .25em; border-bottom: 1px dashed var(--ticket-line); }
 .order-icons {
   display: flex;
-  flex: none;
+  flex: 1;
+  min-height: 0;
   justify-content: center;
-  height: min(30px, calc(100cqh / var(--order-rows) * .26));
+  gap: 2px;
+  padding: 2px;
 }
-.order-icons svg { width: min(28px, 45%); height: 100%; }
+.order-icons svg { flex: 1; min-width: 0; width: 100%; height: 100%; }
+.order-header, .order-name { flex: none; }
 .order-name { font-weight: 650; }
-.order-quantity { align-self: center; padding: .1em .65em; border: 1px solid var(--ticket-line); border-radius: 20px; color: var(--ticket-muted); font-size: .8em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 #orders-empty {
   flex: 1;
   display: grid;
@@ -402,6 +423,13 @@ main {
   opacity: .7;
 }
 @media (prefers-color-scheme: dark) {
+  .order-icons svg, .recipe svg {
+    filter: drop-shadow(1px 0 0 #fff4dc)
+      drop-shadow(-1px 0 0 #fff4dc)
+      drop-shadow(0 1px 0 #fff4dc)
+      drop-shadow(0 -1px 0 #fff4dc)
+      drop-shadow(0 0 1px #fff4dc66);
+  }
   .orders {
     --ticket: #322e27;
     --ticket-ink: #f5e8ce;
@@ -451,7 +479,7 @@ main {
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v3.0.3</small></h1>
+  <h1>Bean Rush<small id="version">v3.0.4</small></h1>
   <div id="stats">
     <span>Time Remaining</span>
     <b id="time">2:00</b>
@@ -580,9 +608,10 @@ const shift = {
   elapsed: 0, lastTick: 0, nextOrderAt: ORDER_INTERVAL, timer: null
 };
 const machines = [...document.querySelectorAll('.machine')].map((element, id) => {
-  element.innerHTML = `<button class="spout" type="button" data-action="pour" data-machine="${id}"></button>
+  element.innerHTML = `<button class="spout" type="button" data-action="pour" data-machine="${id}"><span class="pour-label"></span></button>
     <div class="head"></div><div class="stream"></div><div class="spill"></div>
     <button class="drink" type="button" data-action="drink" data-machine="${id}">
+      <span class="drink-contents">
       <svg class="cup" viewBox="0 0 100 75" aria-hidden="true">
         <defs><clipPath id="cup-${id}"><path d="M22 10H78L70 67H30Z"/></clipPath></defs>
         <path d="M22 10H78L70 67H30Z" fill="#f7edda"/>
@@ -591,13 +620,13 @@ const machines = [...document.querySelectorAll('.machine')].map((element, id) =>
         <path d="M30 33H70M31 38H69M32 43H68" stroke="#a87544" stroke-width="1.5"/>
         <path d="M22 10H78L70 67H30Z" fill="none" stroke="#fff8e9" stroke-width="2.5"/>
         <ellipse cx="50" cy="10" rx="28" ry="4" fill="#e0cfb4" stroke="#fff8e9" stroke-width="2.5"/>
-      </svg><span class="recipe"></span>
+      </svg><span class="recipe" aria-hidden="true"></span></span>
     </button>
     <span class="overflow-icon" aria-hidden="true" hidden>!</span>
     <span class="toast" role="status" hidden></span>`;
   return {
     id, bank: Math.floor(id / 6), element, state: MachineState.EMPTY, drink: null, feedback: null,
-    pour: element.querySelector('.spout'), cup: element.querySelector('.cup'),
+    pour: element.querySelector('.spout'), pourLabel: element.querySelector('.pour-label'), cup: element.querySelector('.cup'),
     drinkButton: element.querySelector('.drink'), recipe: element.querySelector('.recipe'),
     liquid: element.querySelector('.liquid'), overflowIcon: element.querySelector('.overflow-icon'),
     toast: element.querySelector('.toast')
@@ -608,7 +637,7 @@ document.querySelectorAll('.bank').forEach((bank, index) => {
 });
 document.querySelectorAll('.bar').forEach((bar, bank) => {
   flavors.forEach(([name, icon], flavor) => {
-    const picture = icon.replace('width="1em" height="1em"', 'x="19" y="47" width="28" height="28"');
+    const picture = icon.replace('width="1em" height="1em"', 'x="11" y="35" width="44" height="44"');
     bar.insertAdjacentHTML('beforeend', `<button type="button" data-flavor="${flavor}" data-bank="${bank}" aria-label="Add ${name}">
       <svg viewBox="0 0 66 84" aria-hidden="true">
         <path d="M33 26V8H47v5" fill="none" stroke="currentColor" stroke-width="4"/>
@@ -645,9 +674,10 @@ function addOrder() {
     number: shift.nextOrderNumber++, flavor, shots, state: OrderState.NOT_STARTED, machineId: null, element: item
   };
   item.value = order.number;
+  item.setAttribute('aria-label', `Order #${order.number}: ${name}, ${shots} ${shots === 1 ? 'shot' : 'shots'}`);
   item.innerHTML = `<span class="order-header"><b class="order-number">#${order.number}</b></span>
     <span class="order-icons" aria-hidden="true">${icon.repeat(shots)}</span>
-    <span class="order-name">${name}</span><span class="order-quantity">${shots === 1 ? 'Single' : 'Double'}</span>`;
+    <span class="order-name">${name}</span>`;
   shift.orders.push(order);
   orderList.append(item);
   renderOrderBoard();
@@ -820,23 +850,27 @@ function renderMachine(machine) {
   if (state === MachineState.READY) pourText = 'Stop';
   if (state === MachineState.BREWING) pourText = `${Math.ceil(Math.max(0, drink.startedAt + brewDuration(drink) - shift.elapsed) / 1000)}s`;
   if (state === MachineState.OVERFLOWING) pourText = 'Full';
-  machine.pour.textContent = pourText;
+  machine.pourLabel.textContent = pourText;
   machine.pour.setAttribute('aria-label', `Machine ${machine.id + 1}: ${state === MachineState.READY ? 'Stop pouring' : 'Start pouring'}`);
   machine.drinkButton.disabled = !running || !drink;
   machine.cup.toggleAttribute('hidden', !drink);
-  machine.recipe.replaceChildren();
+  const recipe = drink ? drink.shots.flatMap((shots, index) => shots ? [`${flavors[index][0]} x${shots}`] : []) : [];
+  const recipeKey = drink ? drink.shots.join(',') : '';
+  if (machine.recipe.dataset.shots !== recipeKey) {
+    machine.recipe.dataset.shots = recipeKey;
+    machine.recipe.replaceChildren();
+    drink?.shots.forEach((shots, index) => {
+      if (!shots) return;
+      const line = document.createElement('span');
+      line.innerHTML = `${flavors[index][1]}<b>x${shots}</b>`;
+      machine.recipe.append(line);
+    });
+    machine.recipe.style.fontSize = recipe.length > 3 ? 'min(9px, 5cqh, 5cqw)' : '';
+  }
   if (drink) {
     machine.cup.classList.toggle('large', brewDuration(drink) === 20000);
     const fill = state === MachineState.ADDING ? 0 : Math.min(1, (shift.elapsed - drink.startedAt) / (brewDuration(drink) + READY_WINDOW));
     machine.liquid.setAttribute('y', String(67 - fill * 57));
-    const recipe = drink.shots.flatMap((shots, index) => shots ? [`${flavors[index][0]} x${shots}`] : []);
-    const labels = ['Bean', 'Choc', 'Sugar', 'Caramel', 'Cinn'];
-    for (const text of drink.shots.flatMap((shots, index) => shots ? [`${labels[index]} x${shots}`] : [])) {
-      const line = document.createElement('span');
-      line.textContent = text;
-      machine.recipe.append(line);
-    }
-    machine.recipe.style.fontSize = recipe.length > 3 ? 'min(9px, 5cqh, 5cqw)' : '';
     machine.drinkButton.setAttribute('aria-label', `Machine ${machine.id + 1}, ${state}, ${recipe.join(', ')}${drink.order ? `, order #${drink.order.number}` : ''}. Double-tap to discard`);
   } else {
     machine.drinkButton.setAttribute('aria-label', `Machine ${machine.id + 1}: Empty`);
