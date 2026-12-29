@@ -100,6 +100,7 @@ main {
   background: #2d2a4a;
 }
 .machine {
+  container-type: size;
   position: relative;
   min-width: 0;
   overflow: hidden;
@@ -127,6 +128,92 @@ main {
   border-radius: 50%;
   background: #242140;
   opacity: .5;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  font: 700 min(12px, 8cqh, 10cqw) system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.spout:not(:disabled) { opacity: 1; background: #315a83; }
+.machine[data-state="Ready"] .spout { background: #246c3c; border-color: #9af4ae; }
+.spout:disabled { cursor: default; }
+.drink {
+  position: absolute;
+  z-index: 1;
+  inset: 54% 3% 7%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: min(11px, 8cqh, 9cqw)/1.1 system-ui;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.drink:disabled { cursor: default; }
+.cup { position: absolute; left: 50%; bottom: 0; width: 48%; height: 85%; transform: translateX(-50%); overflow: visible; }
+.cup.large { width: 60%; height: 100%; }
+.machine[data-state="Adding Flavor"] .cup { filter: drop-shadow(0 0 3px #ffd65a); }
+.recipe { position: absolute; inset: 0 0 0 70%; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-size: min(10px, 8cqh, 5cqw); }
+.recipe span { display: block; white-space: nowrap; }
+.stream {
+  display: none;
+  position: absolute;
+  left: 48%;
+  top: 48%;
+  width: 4%;
+  height: 27%;
+  background: #b97a45;
+  pointer-events: none;
+  animation: pour .35s infinite alternate;
+}
+.machine[data-state="Brewing"] .stream,
+.machine[data-state="Ready"] .stream,
+.machine[data-state="Overflowing"] .stream { display: block; }
+.spill {
+  display: none;
+  position: absolute;
+  inset: 66% 33% 4%;
+  border: solid #b97a45;
+  border-width: 0 4px 5px;
+  border-radius: 0 0 12px 12px;
+  pointer-events: none;
+  animation: pour .4s infinite alternate;
+}
+.machine[data-state="Overflowing"] .spill { display: block; }
+.overflow-icon {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(22px, 15cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffda60;
+  color: #601700;
+  text-align: center;
+  font: 900 min(18px, 12cqh)/1.1 system-ui;
+  pointer-events: none;
+}
+.toast {
+  position: absolute;
+  inset: 40% 3% auto;
+  z-index: 3;
+  border-radius: 8px;
+  padding: 3px 1px;
+  color: #fff;
+  background: #1d7036;
+  text-align: center;
+  font: 700 min(13px, 10cqh, 11cqw)/1.1 system-ui;
+  pointer-events: none;
+}
+.toast.failure { background: #9e2c29; }
+.game-paused .stream, .game-paused .spill { animation-play-state: paused; }
+@keyframes pour { to { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) {
+  .stream, .spill { animation: none; }
 }
 .head {
   position: relative;
@@ -147,28 +234,66 @@ main {
   background: #7a4b2a;
   color: #2d2a4a;
 }
-.bar > svg {
+.bar > button {
   width: 19%;
   max-width: 76px;
   height: min(84px, 100%);
-  padding: 3px;
+  padding: 0;
+  border: 0;
   border-radius: 12px;
   background: #fff;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
 }
+.bar > button:disabled { opacity: .5; cursor: default; }
+.bar > button > svg { display: block; width: 100%; height: 100%; padding: 3px; }
 .orders {
+  --ticket: #fff9ec;
+  --ticket-ink: #483526;
+  --ticket-line: #dfcdb0;
+  --ticket-muted: #806b50;
   --order-columns: 2;
   --order-rows: 6;
-  --order-gap: min(8px, 1cqh);
+  --order-gap: min(8px, 1vh);
   container-type: size;
   height: 100%;
-  padding: 8px;
-  border: 4px solid #2d2a4a;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: min(10px, 1.5cqh);
+  padding: min(10px, 2cqh) 8px;
+  border: 4px solid #765534;
   border-radius: 12px;
-  background: #fff;
-  color: #2d2a4a;
+  background: repeating-linear-gradient(0deg, #ffffff04 0 1px, transparent 1px 18px), linear-gradient(145deg, #294c40, #142f29);
+  box-shadow: inset 0 0 0 1px #e2b87555, inset 0 2px 12px #0004;
+  color: #f6e8cc;
+}
+.order-board-header {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: min(8px, 1.5cqh);
+  border-bottom: 1px solid #e6cc9a55;
+  font-size: min(11px, 3cqh, 6cqw);
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+#order-count {
+  flex: none;
+  padding: .2em .6em;
+  border: 1px solid #d5bc8b66;
+  border-radius: 20px;
+  background: #0002;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
 }
 #order-list {
-  height: 100%;
+  container-type: size;
+  flex: 1;
+  min-height: 0;
   margin: 0;
   padding: 0;
   display: flex;
@@ -179,30 +304,79 @@ main {
 }
 #order-list:empty { display: none; }
 .order {
+  position: relative;
   flex: 0 0 calc((100% - (var(--order-columns) - 1) * var(--order-gap)) / var(--order-columns));
   height: calc((100% - (var(--order-rows) - 1) * var(--order-gap)) / var(--order-rows));
   min-width: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: min(6px, .7cqh) 2px;
-  border: 1px solid #d5d3e2;
-  border-radius: 6px;
-  background: #f7f6fb;
+  gap: .2em;
+  padding: min(5px, .4cqh) min(6px, 1cqw);
+  border: 1px solid var(--ticket-line);
+  border-bottom: 2px dashed var(--ticket-line);
+  border-radius: 3px 3px 8px 8px;
+  background: var(--ticket);
+  box-shadow: 0 2px 3px #0003;
+  color: var(--ticket-ink);
   text-align: center;
-  font-size: min(12px, calc(100cqh / var(--order-rows) / 7), calc(100cqw / var(--order-columns) / 7));
+  font-size: min(13px, calc(100cqh / var(--order-rows) / 8.5), calc(100cqw / var(--order-columns) / 7));
   line-height: 1.15;
 }
-.order-number { display: block; text-align: left; font-size: .9em; }
+.order::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 38%;
+  width: 24%;
+  height: 4px;
+  border-radius: 2px;
+  background: #d3aa6c;
+  box-shadow: 0 1px 1px #0003;
+}
+.order-number { display: block; text-align: left; font: 700 1.15em Georgia, serif; }
+.order-header { display: flex; justify-content: space-between; align-items: center; gap: 2px; padding-bottom: .25em; border-bottom: 1px dashed var(--ticket-line); }
 .order-icons {
   display: flex;
   flex: none;
   justify-content: center;
-  height: min(30px, calc(100cqh / var(--order-rows) * .35));
+  height: min(30px, calc(100cqh / var(--order-rows) * .26));
 }
 .order-icons svg { width: min(28px, 45%); height: 100%; }
-.order-quantity { display: block; font-weight: 700; }
-#orders-empty { margin: 16px 0; text-align: center; font-size: 14px; }
+.order-name { font-weight: 650; }
+.order-quantity { align-self: center; padding: .1em .65em; border: 1px solid var(--ticket-line); border-radius: 20px; color: var(--ticket-muted); font-size: .8em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+#orders-empty {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: min(16px, 3cqh);
+  margin: 0;
+  padding: 8px;
+  border: 1px dashed #e6cc9a66;
+  border-radius: 8px;
+  background: #ffffff06;
+  text-align: center;
+  font-size: min(14px, 5cqh, 8cqw);
+}
+#orders-empty::before {
+  content: "";
+  width: min(44px, 20cqw);
+  height: min(54px, 18cqh);
+  margin: 0 auto;
+  border: 2px solid #f6e8cc;
+  border-radius: 3px;
+  background: repeating-linear-gradient(0deg, transparent 0 7px, #f6e8cc88 7px 9px) center / 65% 65% no-repeat;
+  transform: rotate(-8deg);
+  opacity: .7;
+}
+@media (prefers-color-scheme: dark) {
+  .orders {
+    --ticket: #322e27;
+    --ticket-ink: #f5e8ce;
+    --ticket-line: #706047;
+    --ticket-muted: #d6c6a9;
+  }
+}
 footer { grid-column: 2; grid-row: 2; text-align: center; font-size: 13px; }
 footer p { margin: 0; }
 #shift-status { margin-bottom: 6px; }
@@ -218,7 +392,7 @@ footer p { margin: 0; }
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v3.0.1</small></h1>
+  <h1>Bean Rush<small id="version">v3.0.2</small></h1>
   <div id="stats">
     <b id="time">2:00</b>
     <span id="score">Score: 0</span> &middot; <span id="failures">Failures: 0</span>
@@ -244,6 +418,7 @@ footer p { margin: 0; }
     </section>
     <section class="screen" aria-label="Orders">
       <div class="orders">
+        <div class="order-board-header"><span>ORDER RAIL</span><span id="order-count" title="Uncompleted orders (including Started)">0 / 12</span></div>
         <p id="orders-empty">Start a shift to receive orders.</p>
         <ol id="order-list" aria-label="Uncompleted orders"></ol>
       </div>
@@ -264,7 +439,7 @@ footer p { margin: 0; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
   </button>
   <footer>
-    <p id="shift-status" role="status">Flavors are not interactive yet.</p>
+    <p id="shift-status" role="status">Choose Start shift to play.</p>
     <button class="shift-button" id="start" type="button">Start shift</button>
   </footer>
 </main>
@@ -276,20 +451,20 @@ const flavors = [
   ['Caramel', '<svg viewBox="0 0 36 36" width="1em" height="1em" stroke="#7a4310" stroke-width=".8" stroke-linejoin="round"><path fill="#f0b252" d="M25 4l10 5-10 5-10-5z"/><path fill="#cf8426" d="M15 9l10 5v11l-10-5z"/><path fill="#a9651a" d="M25 14l10-5v11l-10 5z"/><path fill="#f0b252" d="M11 12l10 5-10 5-10-5z"/><path fill="#cf8426" d="M1 17l10 5v11L1 28z"/><path fill="#a9651a" d="M11 22l10-5v11l-10 5z"/><path d="M6 17l5-2M20 9l5-2" stroke="#ffe0a3" stroke-width="1.5" stroke-linecap="round"/></svg>'],
   ['Cinnamon', '<svg viewBox="0 0 36 36" width="1em" height="1em" fill="none" stroke-linecap="round"><g stroke="#a8551f" stroke-width="8"><path d="M7 26L27 6"/><path d="M11 32L31 12"/></g><g stroke="#e0a06a" stroke-width="1.3"><path d="M8 24L25 7M13 31L30 14"/><path d="M7 29a3 3 0 1 1 3-3q-1 2-2 0M11 35a3 3 0 1 1 3-3q-1 2-2 0"/></g></svg>']
 ];
-document.querySelectorAll('.bar').forEach(bar => {
-  flavors.forEach(([name, icon]) => {
-    const picture = icon.replace('width="1em" height="1em"', 'x="19" y="47" width="28" height="28"');
-    bar.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 66 84" role="img" aria-label="${name}">
-      <path d="M33 26V8H47v5" fill="none" stroke="currentColor" stroke-width="4"/>
-      <path d="M26 20h14v10H26z" fill="currentColor"/>
-      <path d="M25 30h16q22 4 22 18v30q0 4-4 4H7q-4 0-4-4V48q0-14 22-18z" fill="none" stroke="currentColor" stroke-width="3"/>
-      ${picture}</svg>`);
-  });
-});
 const screens = document.getElementById('screens');
 const previous = document.getElementById('previous');
 const next = document.getElementById('next');
 const screenName = document.getElementById('screen-name');
+const orderList = document.getElementById('order-list');
+const ordersEmpty = document.getElementById('orders-empty');
+const startButton = document.getElementById('start');
+const shiftStatus = document.getElementById('shift-status');
+const SHIFT_DURATION = 120000;
+const ORDER_INTERVAL = 1000;
+const READY_WINDOW = 3000;
+const FEEDBACK_DURATION = 900;
+const DOUBLE_TAP_WINDOW = 350;
+const TAP_MOVEMENT = 32;
 const Screen = Object.freeze({
   BREW_LEFT: 'Brew Left', ORDERS: 'Orders', BREW_RIGHT: 'Brew Right'
 });
@@ -300,60 +475,232 @@ const navigationTransitions = {
   [Screen.BREW_RIGHT]: { previous: Screen.ORDERS, next: Screen.BREW_RIGHT }
 };
 const ShiftState = Object.freeze({
-  NOT_STARTED: 'Not Started', RUNNING: 'Running', FINISHED: 'Finished'
+  NOT_STARTED: 'Not Started', RUNNING: 'Running', PAUSED: 'Paused', FINISHED: 'Finished'
 });
 const shiftTransitions = {
   [ShiftState.NOT_STARTED]: { start: ShiftState.RUNNING, reset: ShiftState.NOT_STARTED },
-  [ShiftState.RUNNING]: { timeUp: ShiftState.FINISHED, reset: ShiftState.NOT_STARTED },
+  [ShiftState.RUNNING]: { pause: ShiftState.PAUSED, timeUp: ShiftState.FINISHED, reset: ShiftState.NOT_STARTED },
+  [ShiftState.PAUSED]: { resume: ShiftState.RUNNING, reset: ShiftState.NOT_STARTED },
   [ShiftState.FINISHED]: { playAgain: ShiftState.RUNNING, reset: ShiftState.NOT_STARTED }
 };
+const OrderState = Object.freeze({
+  NOT_STARTED: 'Not Started', STARTED: 'Started', COMPLETED: 'Completed'
+});
+const orderTransitions = {
+  [OrderState.NOT_STARTED]: { assign: OrderState.STARTED },
+  [OrderState.STARTED]: { release: OrderState.NOT_STARTED, complete: OrderState.COMPLETED },
+  [OrderState.COMPLETED]: {}
+};
+const MachineState = Object.freeze({
+  EMPTY: 'Empty', ADDING: 'Adding Flavor', BREWING: 'Brewing', READY: 'Ready', OVERFLOWING: 'Overflowing'
+});
+const machineTransitions = {
+  [MachineState.EMPTY]: { flavor: MachineState.ADDING },
+  [MachineState.ADDING]: { flavor: MachineState.ADDING, pour: MachineState.BREWING, discard: MachineState.EMPTY },
+  [MachineState.BREWING]: { ready: MachineState.READY, discard: MachineState.EMPTY },
+  [MachineState.READY]: { pour: MachineState.EMPTY, overflow: MachineState.OVERFLOWING, discard: MachineState.EMPTY },
+  [MachineState.OVERFLOWING]: { discard: MachineState.EMPTY }
+};
 let screen = Screen.ORDERS;
-let gesture = null;
-let suppressedClick = null;
+let nextDrinkId = 1;
+let lastDrinkTap = null;
+const touches = new Map();
+let recentTouches = [];
+const lifecycle = { focused: document.hasFocus(), frozen: false, pageHidden: false };
 const shift = {
   state: ShiftState.NOT_STARTED, orders: [], nextOrderNumber: 1, score: 0, failures: 0,
-  end: 0, nextOrderAt: 0, timer: null
+  elapsed: 0, lastTick: 0, nextOrderAt: ORDER_INTERVAL, timer: null
 };
-const orderList = document.getElementById('order-list');
-const ordersEmpty = document.getElementById('orders-empty');
-const startButton = document.getElementById('start');
-const shiftStatus = document.getElementById('shift-status');
+const machines = [...document.querySelectorAll('.machine')].map((element, id) => {
+  element.innerHTML = `<button class="spout" type="button" data-action="pour" data-machine="${id}"></button>
+    <div class="head"></div><div class="stream"></div><div class="spill"></div>
+    <button class="drink" type="button" data-action="drink" data-machine="${id}">
+      <svg class="cup" viewBox="0 0 100 75" aria-hidden="true">
+        <defs><clipPath id="cup-${id}"><path d="M22 10H78L70 67H30Z"/></clipPath></defs>
+        <path d="M22 10H78L70 67H30Z" fill="#f7edda"/>
+        <rect class="liquid" x="22" y="67" width="56" height="57" fill="#9d602d" clip-path="url(#cup-${id})"/>
+        <path d="M25 29H75L72 50H28Z" fill="#be8b55"/>
+        <path d="M30 33H70M31 38H69M32 43H68" stroke="#a87544" stroke-width="1.5"/>
+        <path d="M22 10H78L70 67H30Z" fill="none" stroke="#fff8e9" stroke-width="2.5"/>
+        <ellipse cx="50" cy="10" rx="28" ry="4" fill="#e0cfb4" stroke="#fff8e9" stroke-width="2.5"/>
+      </svg><span class="recipe"></span>
+    </button>
+    <span class="overflow-icon" aria-hidden="true" hidden>!</span>
+    <span class="toast" role="status" hidden></span>`;
+  return {
+    id, bank: Math.floor(id / 6), element, state: MachineState.EMPTY, drink: null, feedback: null,
+    pour: element.querySelector('.spout'), cup: element.querySelector('.cup'),
+    drinkButton: element.querySelector('.drink'), recipe: element.querySelector('.recipe'),
+    liquid: element.querySelector('.liquid'), overflowIcon: element.querySelector('.overflow-icon'),
+    toast: element.querySelector('.toast')
+  };
+});
+document.querySelectorAll('.bank').forEach((bank, index) => {
+  bank.setAttribute('aria-label', `Six machines on Brew ${index === 0 ? 'Left' : 'Right'}`);
+});
+document.querySelectorAll('.bar').forEach((bar, bank) => {
+  flavors.forEach(([name, icon], flavor) => {
+    const picture = icon.replace('width="1em" height="1em"', 'x="19" y="47" width="28" height="28"');
+    bar.insertAdjacentHTML('beforeend', `<button type="button" data-flavor="${flavor}" data-bank="${bank}" aria-label="Add ${name}">
+      <svg viewBox="0 0 66 84" aria-hidden="true">
+        <path d="M33 26V8H47v5" fill="none" stroke="currentColor" stroke-width="4"/>
+        <path d="M26 20h14v10H26z" fill="currentColor"/>
+        <path d="M25 30h16q22 4 22 18v30q0 4-4 4H7q-4 0-4-4V48q0-14 22-18z" fill="none" stroke="currentColor" stroke-width="3"/>
+        ${picture}</svg></button>`);
+  });
+});
 
-function updateCounters() {
-  document.getElementById('score').textContent = `Score: ${shift.score}`;
-  document.getElementById('failures').textContent = `Failures: ${shift.failures}`;
+function flavorTarget(bank) {
+  return machines.find(machine => machine.bank === bank && machine.state === MachineState.ADDING);
+}
+
+function freeMachine(bank) {
+  return machines.find(machine => machine.bank === bank && machine.state === MachineState.EMPTY);
+}
+
+function boardState() {
+  return shift.orders.length < 12 ? 'Not Full' : 'Full';
+}
+
+function brewDuration(drink) {
+  return drink.shots.reduce((sum, shots) => sum + shots, 0) === 1 ? 10000 : 20000;
 }
 
 function addOrder() {
-  if (shift.state !== ShiftState.RUNNING || Date.now() >= shift.end || shift.orders.length >= 12) return;
+  if (shift.state !== ShiftState.RUNNING || shift.elapsed >= SHIFT_DURATION || boardState() === 'Full') return;
   const flavor = Math.floor(Math.random() * flavors.length);
   const shots = Math.random() < .5 ? 1 : 2;
-  const order = { number: shift.nextOrderNumber++, flavor, shots };
-  shift.orders.push(order);
   const [name, icon] = flavors[flavor];
   const item = document.createElement('li');
   item.className = 'order';
+  const order = {
+    number: shift.nextOrderNumber++, flavor, shots, state: OrderState.NOT_STARTED, machineId: null, element: item
+  };
   item.value = order.number;
-  item.innerHTML = `<b class="order-number">#${order.number}</b>
+  item.innerHTML = `<span class="order-header"><b class="order-number">#${order.number}</b></span>
     <span class="order-icons" aria-hidden="true">${icon.repeat(shots)}</span>
-    <span>${name}</span><span class="order-quantity">${shots === 1 ? 'Single' : 'Double'}</span>`;
+    <span class="order-name">${name}</span><span class="order-quantity">${shots === 1 ? 'Single' : 'Double'}</span>`;
+  shift.orders.push(order);
   orderList.append(item);
-  ordersEmpty.hidden = true;
+  renderOrderBoard();
 }
 
-function updateShift() {
+function transitionOrder(order, event, machine) {
+  const nextState = orderTransitions[order.state][event];
+  if (shift.state !== ShiftState.RUNNING || !nextState) throw new Error(`Invalid order event "${event}" in ${order.state}`);
+  const positions = new Map(shift.orders.filter(item => !item.element.hidden)
+    .map(item => [item.element, item.element.getBoundingClientRect()]));
+  if (event === 'assign') {
+    if (order.machineId !== null || machine.drink.order) throw new Error('Order or drink already assigned');
+    order.machineId = machine.id;
+    machine.drink.order = order;
+  } else {
+    if (order.machineId !== machine.id || machine.drink.order !== order) throw new Error('Order assignment mismatch');
+    order.machineId = null;
+    machine.drink.order = null;
+  }
+  order.state = nextState;
+  if (nextState === OrderState.COMPLETED) {
+    shift.orders.splice(shift.orders.indexOf(order), 1);
+    order.element.remove();
+  }
+  renderOrderBoard();
+  const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const item of shift.orders) {
+    item.element.getAnimations().forEach(animation => animation.cancel());
+    const before = positions.get(item.element), after = item.element.getBoundingClientRect();
+    if (before && !item.element.hidden && animate &&
+        (before.left !== after.left || before.top !== after.top)) {
+      item.element.animate([
+        { transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` },
+        { transform: 'none' }
+      ], { duration: 180, easing: 'ease-out' });
+    }
+  }
+}
+
+function feedback(machine, success, text) {
+  machine.feedback = { success, text, until: shift.elapsed + FEEDBACK_DURATION };
+  if (success) playSound('success');
+  else {
+    shift.failures++;
+    playSound('failure');
+  }
+}
+
+function transitionMachine(machine, event, flavor) {
+  const from = machine.state;
+  const nextState = machineTransitions[from][event];
+  if (shift.state !== ShiftState.RUNNING || !nextState) throw new Error(`Invalid machine event "${event}" in ${from}`);
+  machine.state = nextState;
+  if (event === 'flavor') {
+    if (from === MachineState.EMPTY) {
+      machine.drink = { id: nextDrinkId++, shots: flavors.map(() => 0), order: null, startedAt: 0 };
+    }
+    machine.drink.shots[flavor]++;
+  } else if (nextState === MachineState.BREWING) {
+    const drink = machine.drink;
+    drink.startedAt = shift.elapsed;
+    const order = shift.orders.find(order => order.state === OrderState.NOT_STARTED &&
+      drink.shots.every((shots, index) => shots === (index === order.flavor ? order.shots : 0)));
+    if (order) transitionOrder(order, 'assign', machine);
+  } else if (nextState === MachineState.OVERFLOWING) {
+    feedback(machine, false, 'Overflow!');
+  } else if (nextState === MachineState.EMPTY) {
+    const order = machine.drink.order;
+    if (event === 'pour' && order) {
+      const number = order.number;
+      transitionOrder(order, 'complete', machine);
+      shift.score++;
+      feedback(machine, true, `#${number} +1`);
+    } else {
+      if (order) transitionOrder(order, 'release', machine);
+      if (from !== MachineState.OVERFLOWING) feedback(machine, false, event === 'pour' ? 'No order' : 'Discarded');
+    }
+    machine.drink = null;
+    lastDrinkTap = null;
+  }
+}
+
+function advanceGame(now = performance.now()) {
   if (shift.state !== ShiftState.RUNNING) return;
-  const now = Date.now();
-  if (now >= shift.end) {
+  shift.elapsed = Math.min(SHIFT_DURATION, shift.elapsed + Math.max(0, now - shift.lastTick));
+  shift.lastTick = now;
+  for (const machine of machines) {
+    if (machine.drink) {
+      const readyAt = machine.drink.startedAt + brewDuration(machine.drink);
+      const overflowAt = readyAt + READY_WINDOW;
+      if (machine.state === MachineState.BREWING && readyAt < SHIFT_DURATION && shift.elapsed >= readyAt) {
+        transitionMachine(machine, 'ready');
+      }
+      if (machine.state === MachineState.READY && overflowAt < SHIFT_DURATION && shift.elapsed >= overflowAt) {
+        transitionMachine(machine, 'overflow');
+      }
+    }
+    if (machine.feedback && shift.elapsed >= machine.feedback.until) machine.feedback = null;
+  }
+  if (shift.elapsed >= SHIFT_DURATION) {
     transitionShift('timeUp');
     return;
   }
-  const remaining = Math.ceil((shift.end - now) / 1000);
-  document.getElementById('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
-  if (now >= shift.nextOrderAt) {
+  if (shift.elapsed >= shift.nextOrderAt) {
     addOrder();
-    shift.nextOrderAt = now + 1000;
+    shift.nextOrderAt = shift.elapsed + ORDER_INTERVAL;
   }
+}
+
+function tick() {
+  advanceGame();
+  renderGame();
+}
+
+function clearInput() {
+  for (const [id, touch] of touches) {
+    if (touch.owner.hasPointerCapture(id)) touch.owner.releasePointerCapture(id);
+  }
+  touches.clear();
+  recentTouches = [];
+  lastDrinkTap = null;
 }
 
 function transitionShift(event) {
@@ -362,41 +709,112 @@ function transitionShift(event) {
   clearInterval(shift.timer);
   shift.timer = null;
   shift.state = nextState;
-  gesture = null;
-  suppressedClick = null;
-
-  if (nextState === ShiftState.FINISHED) {
-    document.getElementById('time').textContent = '0:00';
-    shiftStatus.textContent = `Time's up! Score: ${shift.score} \u00b7 Failures: ${shift.failures}`;
-    startButton.textContent = 'Play again';
-    startButton.hidden = false;
-    return;
+  clearInput();
+  if (event === 'reset' || event === 'start' || event === 'playAgain') {
+    stopSounds();
+    orderList.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+    shift.orders = [];
+    shift.nextOrderNumber = 1;
+    shift.score = 0;
+    shift.failures = 0;
+    shift.elapsed = 0;
+    shift.nextOrderAt = ORDER_INTERVAL;
+    orderList.replaceChildren();
+    for (const machine of machines) {
+      machine.state = MachineState.EMPTY;
+      machine.drink = null;
+      machine.feedback = null;
+    }
+    if (nextState === ShiftState.RUNNING) {
+      screen = Screen.ORDERS;
+      renderNavigation(false);
+      addOrder();
+    }
   }
+  if (nextState === ShiftState.RUNNING) {
+    shift.lastTick = performance.now();
+    shift.timer = setInterval(tick, 50);
+  }
+  if (nextState === ShiftState.FINISHED) playSound('finished');
+  orderList.getAnimations({ subtree: true }).forEach(animation => {
+    if (nextState === ShiftState.RUNNING) animation.play();
+    else animation.pause();
+  });
+  renderGame();
+}
 
-  shift.orders = [];
-  shift.nextOrderNumber = 1;
-  shift.score = 0;
-  shift.failures = 0;
-  shift.end = 0;
-  shift.nextOrderAt = 0;
-  orderList.replaceChildren();
-  ordersEmpty.hidden = false;
-  ordersEmpty.textContent = 'Start a shift to receive orders.';
-  updateCounters();
-  document.getElementById('time').textContent = '2:00';
-  shiftStatus.textContent = 'Flavors are not interactive yet.';
-  startButton.textContent = 'Start shift';
-  startButton.hidden = nextState === ShiftState.RUNNING;
-  if (nextState === ShiftState.NOT_STARTED) return;
+function renderMachine(machine) {
+  const { drink, state, element } = machine;
+  const running = shift.state === ShiftState.RUNNING;
+  element.dataset.state = state;
+  machine.pour.disabled = !running || (state !== MachineState.ADDING && state !== MachineState.READY);
+  let pourText = 'Pour';
+  if (state === MachineState.READY) pourText = 'Stop';
+  if (state === MachineState.BREWING) pourText = `${Math.ceil(Math.max(0, drink.startedAt + brewDuration(drink) - shift.elapsed) / 1000)}s`;
+  if (state === MachineState.OVERFLOWING) pourText = 'Full';
+  machine.pour.textContent = pourText;
+  machine.pour.setAttribute('aria-label', `Machine ${machine.id + 1}: ${state === MachineState.READY ? 'Stop pouring' : 'Start pouring'}`);
+  machine.drinkButton.disabled = !running || !drink;
+  machine.cup.toggleAttribute('hidden', !drink);
+  machine.recipe.replaceChildren();
+  if (drink) {
+    machine.cup.classList.toggle('large', brewDuration(drink) === 20000);
+    const fill = state === MachineState.ADDING ? 0 : Math.min(1, (shift.elapsed - drink.startedAt) / (brewDuration(drink) + READY_WINDOW));
+    machine.liquid.setAttribute('y', String(67 - fill * 57));
+    const recipe = drink.shots.flatMap((shots, index) => shots ? [`${flavors[index][0]} x${shots}`] : []);
+    const labels = ['Bean', 'Choc', 'Sugar', 'Caramel', 'Cinn'];
+    for (const text of drink.shots.flatMap((shots, index) => shots ? [`${labels[index]} x${shots}`] : [])) {
+      const line = document.createElement('span');
+      line.textContent = text;
+      machine.recipe.append(line);
+    }
+    machine.recipe.style.fontSize = recipe.length > 3 ? 'min(9px, 5cqh, 5cqw)' : '';
+    machine.drinkButton.setAttribute('aria-label', `Machine ${machine.id + 1}, ${state}, ${recipe.join(', ')}${drink.order ? `, order #${drink.order.number}` : ''}. Double-tap to discard`);
+  } else {
+    machine.drinkButton.setAttribute('aria-label', `Machine ${machine.id + 1}: Empty`);
+  }
+  machine.overflowIcon.hidden = state !== MachineState.OVERFLOWING;
+  machine.toast.hidden = !machine.feedback;
+  if (machine.feedback) {
+    machine.toast.textContent = machine.feedback.text;
+    machine.toast.classList.toggle('failure', !machine.feedback.success);
+  }
+}
 
-  const now = Date.now();
-  shift.end = now + 120000;
-  shift.nextOrderAt = now + 1000;
-  ordersEmpty.textContent = 'Waiting for orders.';
-  screen = Screen.ORDERS;
-  renderNavigation(false);
-  addOrder();
-  shift.timer = setInterval(updateShift, 100);
+function renderOrderBoard() {
+  const waiting = shift.orders.filter(order => order.state === OrderState.NOT_STARTED);
+  shift.orders.forEach(order => { order.element.hidden = order.state !== OrderState.NOT_STARTED; });
+  ordersEmpty.hidden = waiting.length !== 0;
+  orderList.hidden = waiting.length === 0;
+  if (shift.state === ShiftState.NOT_STARTED) ordersEmpty.textContent = 'Start a shift to receive orders.';
+  else if (shift.orders.length) ordersEmpty.textContent = 'All orders have started.';
+  else ordersEmpty.textContent = shift.state === ShiftState.FINISHED ? 'No orders waiting.' : 'Waiting for orders.';
+  document.getElementById('order-count').textContent = `${shift.orders.length} / 12`;
+  orderList.setAttribute('aria-label', `Order board: ${boardState()}, ${waiting.length} waiting`);
+}
+
+function renderGame() {
+  const running = shift.state === ShiftState.RUNNING;
+  document.body.classList.toggle('game-paused', !running);
+  const remaining = Math.ceil((SHIFT_DURATION - shift.elapsed) / 1000);
+  document.getElementById('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  document.getElementById('score').textContent = `Score: ${shift.score}`;
+  document.getElementById('failures').textContent = `Failures: ${shift.failures}`;
+  startButton.hidden = shift.state !== ShiftState.NOT_STARTED && shift.state !== ShiftState.FINISHED;
+  startButton.textContent = shift.state === ShiftState.FINISHED ? 'Play again' : 'Start shift';
+  shiftStatus.textContent = {
+    [ShiftState.NOT_STARTED]: 'Choose Start shift to play.',
+    [ShiftState.RUNNING]: 'Double-tap a cup to discard.',
+    [ShiftState.PAUSED]: 'Paused. Return to the game to resume.',
+    [ShiftState.FINISHED]: `Time's up! Score: ${shift.score} \u00b7 Failures: ${shift.failures}`
+  }[shift.state];
+  renderOrderBoard();
+  machines.forEach(renderMachine);
+  document.querySelectorAll('[data-flavor]').forEach(button => {
+    const bank = Number(button.dataset.bank);
+    button.disabled = !running || (!flavorTarget(bank) && !freeMachine(bank));
+  });
+  syncAudio();
 }
 
 function renderNavigation(animate = true) {
@@ -414,53 +832,191 @@ function navigate(event) {
   const nextScreen = navigationTransitions[screen][event];
   if (!nextScreen) throw new Error(`Invalid navigation event "${event}" in ${screen}`);
   screen = nextScreen;
+  lastDrinkTap = null;
   renderNavigation();
+}
+
+function activateControl(button, event) {
+  advanceGame();
+  if (shift.state !== ShiftState.RUNNING) {
+    renderGame();
+    return;
+  }
+  const audio = ensureAudio();
+  if (audio?.state === 'suspended') audio.resume().catch(error => console.error('Unable to resume audio:', error));
+  if (button.dataset.flavor !== undefined) {
+    const bank = Number(button.dataset.bank);
+    const machine = flavorTarget(bank) || freeMachine(bank);
+    if (machine) {
+      transitionMachine(machine, 'flavor', Number(button.dataset.flavor));
+      playSound('tap');
+    }
+    lastDrinkTap = null;
+  } else {
+    const machine = machines[Number(button.dataset.machine)];
+    if (button.dataset.action === 'pour') {
+      if (machine.state === MachineState.ADDING || machine.state === MachineState.READY) {
+        transitionMachine(machine, 'pour');
+        playSound('tap');
+      }
+      lastDrinkTap = null;
+    } else if (machine.drink) {
+      const now = performance.now();
+      if (lastDrinkTap && lastDrinkTap.id === machine.drink.id && now - lastDrinkTap.time <= DOUBLE_TAP_WINDOW &&
+          Math.hypot(event.clientX - lastDrinkTap.x, event.clientY - lastDrinkTap.y) <= 24) {
+        transitionMachine(machine, 'discard');
+        lastDrinkTap = null;
+      } else {
+        lastDrinkTap = { id: machine.drink.id, time: now, x: event.clientX, y: event.clientY };
+        playSound('tap');
+      }
+    }
+  }
+  renderGame();
+}
+
+function syncLifecycle() {
+  const away = document.hidden || !lifecycle.focused || lifecycle.frozen || lifecycle.pageHidden;
+  if (away && shift.state === ShiftState.RUNNING) {
+    advanceGame();
+    if (shift.state === ShiftState.RUNNING) transitionShift('pause');
+  } else if (!away && shift.state === ShiftState.PAUSED) {
+    transitionShift('resume');
+  }
 }
 
 previous.addEventListener('click', () => navigate('previous'));
 next.addEventListener('click', () => navigate('next'));
-startButton.addEventListener('click', () => transitionShift(shift.state === ShiftState.FINISHED ? 'playAgain' : 'start'));
-document.getElementById('reset').addEventListener('click', () => transitionShift('reset'));
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) updateShift();
+startButton.addEventListener('click', () => {
+  ensureAudio();
+  transitionShift(shift.state === ShiftState.FINISHED ? 'playAgain' : 'start');
+  playSound('tap');
+  syncLifecycle();
 });
+document.getElementById('reset').addEventListener('click', () => transitionShift('reset'));
+document.addEventListener('visibilitychange', syncLifecycle);
+addEventListener('blur', () => { lifecycle.focused = false; syncLifecycle(); });
+addEventListener('focus', () => { lifecycle.focused = true; syncLifecycle(); });
+addEventListener('pagehide', () => { lifecycle.pageHidden = true; syncLifecycle(); });
+addEventListener('pageshow', () => { lifecycle.pageHidden = false; lifecycle.focused = document.hasFocus(); syncLifecycle(); });
+document.addEventListener('freeze', () => { lifecycle.frozen = true; syncLifecycle(); });
+document.addEventListener('resume', () => { lifecycle.frozen = false; syncLifecycle(); });
 screens.addEventListener('pointerdown', event => {
-  suppressedClick = null;
-  if (event.pointerType !== 'touch' || !event.isPrimary) return;
+  if (event.pointerType !== 'touch') {
+    recentTouches = [];
+    return;
+  }
   const owner = event.target.closest('.screen');
   if (!owner) return;
-  gesture = {
-    id: event.pointerId, x: event.clientX, y: event.clientY,
-    maxMovement: 0, owner
-  };
-  event.target.setPointerCapture(event.pointerId);
+  touches.set(event.pointerId, {
+    x: event.clientX, y: event.clientY, maxMovement: 0, owner, primary: event.isPrimary,
+    button: event.target.closest('[data-action], [data-flavor]'), screen
+  });
+  owner.setPointerCapture(event.pointerId);
 });
 screens.addEventListener('pointermove', event => {
-  if (!gesture || event.pointerId !== gesture.id) return;
-  gesture.maxMovement = Math.max(gesture.maxMovement, Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y));
+  const touch = touches.get(event.pointerId);
+  if (touch) touch.maxMovement = Math.max(touch.maxMovement, Math.hypot(event.clientX - touch.x, event.clientY - touch.y));
 });
 screens.addEventListener('pointerup', event => {
-  if (!gesture || event.pointerId !== gesture.id) return;
-  const dx = event.clientX - gesture.x;
-  const dy = event.clientY - gesture.y;
-  if (Math.max(gesture.maxMovement, Math.hypot(dx, dy)) > 32) {
-    suppressedClick = { owner: gesture.owner, time: performance.now() };
+  const touch = touches.get(event.pointerId);
+  if (!touch) return;
+  touches.delete(event.pointerId);
+  const dx = event.clientX - touch.x, dy = event.clientY - touch.y;
+  recentTouches = recentTouches.filter(touch => performance.now() - touch.time < 1000);
+  recentTouches.push({ owner: touch.owner, time: performance.now() });
+  if (touch.primary && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+    navigate(dx < 0 ? 'next' : 'previous');
+  } else if (touch.screen === screen && Math.max(touch.maxMovement, Math.hypot(dx, dy)) <= TAP_MOVEMENT) {
+    if (touch.button && !touch.button.disabled) activateControl(touch.button, event);
+  } else {
+    lastDrinkTap = null;
   }
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) navigate(dx < 0 ? 'next' : 'previous');
-  gesture = null;
 });
 screens.addEventListener('pointercancel', event => {
-  if (gesture && event.pointerId === gesture.id) gesture = null;
+  touches.delete(event.pointerId);
+  lastDrinkTap = null;
 });
 // A touch-generated click can report itself as a mouse click on iOS.
 screens.addEventListener('click', event => {
-  if (!suppressedClick || event.detail === 0) return;
-  const { owner, time } = suppressedClick;
-  suppressedClick = null;
-  if (performance.now() - time >= 1000 || (event.target !== screens && !owner.contains(event.target))) return;
+  if (event.detail === 0) return;
+  const index = recentTouches.findIndex(touch => performance.now() - touch.time < 1000 &&
+    (event.target === screens || touch.owner.contains(event.target)));
+  if (index < 0) return;
+  recentTouches.splice(index, 1);
   event.preventDefault();
   event.stopPropagation();
 }, true);
+screens.addEventListener('click', event => {
+  const button = event.target.closest('[data-action], [data-flavor]');
+  if (button && !button.disabled) activateControl(button, event);
+});
+
+let audioContext;
+let brewingOscillator = null;
+let audioUnavailableReported = false;
+const soundSources = new Set();
+function stopSounds() {
+  soundSources.forEach(source => source.stop());
+  soundSources.clear();
+}
+
+function ensureAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) {
+    if (!audioUnavailableReported) console.warn('Game audio is unavailable in this browser.');
+    audioUnavailableReported = true;
+    return null;
+  }
+  audioContext ||= new Audio();
+  return audioContext;
+}
+
+function playSound(kind) {
+  if (!audioContext || shift.state === ShiftState.PAUSED) return;
+  const notes = {
+    tap: [[230, 0, .025]], success: [[523, 0, .1], [784, .1, .2]],
+    failure: [[392, 0, .15], [294, .15, .2]], finished: [[523, 0, .15], [659, .15, .15], [784, .3, .3]]
+  }[kind];
+  for (const [frequency, delay, duration] of notes) {
+    const source = audioContext.createOscillator(), gain = audioContext.createGain();
+    const time = audioContext.currentTime + delay;
+    source.frequency.value = frequency;
+    gain.gain.setValueAtTime(.08, time);
+    gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+    source.connect(gain).connect(audioContext.destination);
+    soundSources.add(source);
+    source.onended = () => { soundSources.delete(source); source.disconnect(); gain.disconnect(); };
+    source.start(time);
+    source.stop(time + duration);
+  }
+}
+
+function syncAudio() {
+  if (!audioContext) return;
+  const pouring = shift.state === ShiftState.RUNNING && machines.some(machine =>
+    [MachineState.BREWING, MachineState.READY, MachineState.OVERFLOWING].includes(machine.state));
+  if (!pouring && brewingOscillator) {
+    brewingOscillator.stop();
+    brewingOscillator = null;
+  }
+  if (shift.state === ShiftState.PAUSED) {
+    if (audioContext.state === 'running') audioContext.suspend().catch(error => console.error('Unable to pause audio:', error));
+    return;
+  }
+  if (audioContext.state === 'suspended') audioContext.resume().catch(error => console.error('Unable to resume audio:', error));
+  if (pouring && !brewingOscillator) {
+    const source = audioContext.createOscillator(), gain = audioContext.createGain();
+    source.type = 'sawtooth';
+    source.frequency.value = 55;
+    gain.gain.value = .015;
+    source.connect(gain).connect(audioContext.destination);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    source.start();
+    brewingOscillator = source;
+  }
+}
+
 addEventListener('resize', () => renderNavigation(false));
 transitionShift('reset');
 renderNavigation(false);
