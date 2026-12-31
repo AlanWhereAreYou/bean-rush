@@ -2,6 +2,15 @@
 
 For v3 of Bean Rush.
 
+The shift and gameplay rules below describe normal play. The optional practice mode has the exceptions described in How to play.
+
+## How to play
+### Requirements
+- Offer optional practice from the start and completion overlays.
+- Guide the player through viewing a single coffee order, navigating to a brew screen, adding a shot, starting the pour, and stopping it when Ready. Highlight the next control and allow practice to be skipped.
+- Practice has no shift countdown, additional orders, penalties, or overflow. It does not carry orders, drinks, score, or failures into a real shift.
+- After practice, explain exact recipe matching, double orders, discarding cups, and overflow; offer Start shift and Practice again.
+
 ## Shift
 ### State Machine
 One state machine for the game; initially Not Started.
@@ -161,7 +170,7 @@ One state machine for the visible screen.
 - Activate each tap only once without blocking rapid consecutive taps.
 - Show brewing progress, completion, and failure states.
 - Keep failure toasts visible for the same duration as success toasts.
-- Play sounds for taps, brewing, success, failure, and shift completion.
+- Play sounds for taps, brewing, minimum fill (a short steam hiss), success, failure, and shift completion.
 - Support light and dark themes.
 
 ## Visual styling
@@ -171,4 +180,5 @@ One state machine for the visible screen.
 - Center double-ingredient icons together with a small gap.
 - Slide visible tickets left/up when an order becomes Started.
 - Show takeaway-style cups centered beneath each machine's spouts, independently of the recipe icons.
+- Highlight Adding Flavor stations with a gold border and a pulsing cup glow. Use a static glow when reduced motion is requested.
 - In dark mode, use thin cream outlines with a faint glow around order-ticket and cup-recipe artwork. Retain original colors without rectangular backings; keep light backgrounds on toolbar buttons.

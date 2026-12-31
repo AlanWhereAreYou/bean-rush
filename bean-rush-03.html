@@ -61,6 +61,26 @@ main {
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 8px;
 }
+main.practicing { grid-template-rows: auto minmax(0, 1fr) auto; }
+main.practicing #screens { grid-row: 2; }
+main.practicing #toolbar { grid-row: 3; }
+#practice-guide {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid #d6ad70;
+  border-radius: 8px;
+  background: #102b24;
+  color: #fff9ec;
+  font-size: 13px;
+}
+#practice-message { margin: 0; }
+#practice-skip { flex: none; padding: 5px 8px; border-color: #fff9ec; background: transparent; color: #fff9ec; }
+.practice-target { box-shadow: inset 0 0 0 4px #ffdb55, 0 0 8px #ffdb55 !important; }
 #toolbar {
   grid-column: 1;
   grid-row: 2;
@@ -136,6 +156,15 @@ main {
   background: #8d89bd;
   box-shadow: inset 0 -6px 0 #6c679c;
 }
+.machine[data-state="Adding Flavor"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 4px solid #ffdb55;
+  border-radius: inherit;
+  pointer-events: none;
+}
 .spout {
   position: absolute;
   z-index: 1;
@@ -186,7 +215,10 @@ main {
 .drink-contents { position: absolute; inset: 8% 3% 14%; }
 .cup { position: absolute; left: 50%; bottom: 0; width: 48%; height: 85%; transform: translateX(-50%); overflow: visible; }
 .cup.large { width: 60%; height: 100%; }
-.machine[data-state="Adding Flavor"] .cup { filter: drop-shadow(0 0 3px #ffd65a); }
+.machine[data-state="Adding Flavor"] .cup {
+  filter: drop-shadow(0 0 3px #ffd65a);
+  animation: flavor-pulse 1.2s ease-in-out infinite alternate;
+}
 .recipe { position: absolute; inset: 0 0 0 70%; min-width: 0; display: flex; flex-direction: column; gap: min(2px, .4cqh); padding: min(2px, .5cqh); font-size: min(10px, 8cqh, 5cqw); }
 .recipe span { flex: 1; min-height: 0; display: flex; align-items: center; gap: 1px; white-space: nowrap; }
 .recipe svg { flex: 1; min-width: 0; width: 100%; height: 100%; }
@@ -244,10 +276,15 @@ main {
   pointer-events: none;
 }
 .toast.failure { background: #9e2c29; }
-.game-paused .stream, .game-paused .spill { animation-play-state: paused; }
+.game-paused .stream, .game-paused .spill,
+.game-paused .machine[data-state="Adding Flavor"] .cup { animation-play-state: paused; }
 @keyframes pour { to { opacity: .65; } }
+@keyframes flavor-pulse {
+  from { filter: drop-shadow(0 0 2px #ffd65a); }
+  to { filter: drop-shadow(0 0 10px #ffe16b) drop-shadow(0 0 5px #ffd65a); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .stream, .spill { animation: none; }
+  .stream, .spill, .machine[data-state="Adding Flavor"] .cup { animation: none; }
 }
 .head {
   position: absolute;
@@ -479,7 +516,7 @@ main {
 </head>
 <body>
 <header>
-  <h1>Bean Rush<small id="version">v3.0.6</small></h1>
+  <h1>Bean Rush<small id="version">v3.0.7</small></h1>
   <div id="stats">
     <span>Time Remaining</span>
     <b id="time">2:00</b>
@@ -534,8 +571,13 @@ main {
       <p id="shift-status" role="status">Fill orders in two minutes. Double-tap cups to discard.</p>
       <div id="results" hidden><span id="score">Score: 0</span><span id="failures">Failures: 0</span></div>
       <button class="shift-button" id="start" type="button">Start shift</button>
+      <button class="shift-button" id="practice" type="button">How to play</button>
     </div>
   </section>
+  <aside id="practice-guide" aria-label="Practice instructions" hidden>
+    <p id="practice-message" role="status"></p>
+    <button class="shift-button" id="practice-skip" type="button">Skip</button>
+  </aside>
 </main>
 <script>
 const flavors = [
@@ -554,6 +596,9 @@ const screenName = document.getElementById('screen-name');
 const orderList = document.getElementById('order-list');
 const ordersEmpty = document.getElementById('orders-empty');
 const startButton = document.getElementById('start');
+const practiceButton = document.getElementById('practice');
+const practiceGuide = document.getElementById('practice-guide');
+const practiceMessage = document.getElementById('practice-message');
 const shiftStatus = document.getElementById('shift-status');
 const SHIFT_DURATION = 120000;
 const ORDER_INTERVAL = 1000;
@@ -598,6 +643,7 @@ const machineTransitions = {
   [MachineState.OVERFLOWING]: { discard: MachineState.EMPTY }
 };
 let screen = Screen.ORDERS;
+let practice = null;
 let nextDrinkId = 1;
 let lastDrinkTap = null;
 const touches = new Map();
@@ -665,8 +711,8 @@ function brewDuration(drink) {
 
 function addOrder() {
   if (shift.state !== ShiftState.RUNNING || shift.elapsed >= SHIFT_DURATION || boardState() === 'Full') return;
-  const flavor = Math.floor(Math.random() * flavors.length);
-  const shots = Math.random() < .5 ? 1 : 2;
+  const flavor = practice ? 0 : Math.floor(Math.random() * flavors.length);
+  const shots = practice ? 1 : Math.random() < .5 ? 1 : 2;
   const [name, icon] = flavors[flavor];
   const item = document.createElement('li');
   item.className = 'order';
@@ -742,6 +788,8 @@ function transitionMachine(machine, event, flavor) {
     const order = shift.orders.find(order => order.state === OrderState.NOT_STARTED &&
       drink.shots.every((shots, index) => shots === (index === order.flavor ? order.shots : 0)));
     if (order) transitionOrder(order, 'assign', machine);
+  } else if (nextState === MachineState.READY) {
+    playSound('steam');
   } else if (nextState === MachineState.OVERFLOWING) {
     feedback(machine, false, 'Overflow!');
   } else if (nextState === MachineState.EMPTY) {
@@ -762,21 +810,24 @@ function transitionMachine(machine, event, flavor) {
 
 function advanceGame(now = performance.now()) {
   if (shift.state !== ShiftState.RUNNING) return;
-  shift.elapsed = Math.min(SHIFT_DURATION, shift.elapsed + Math.max(0, now - shift.lastTick));
+  const elapsed = shift.elapsed + Math.max(0, now - shift.lastTick);
+  shift.elapsed = practice ? elapsed : Math.min(SHIFT_DURATION, elapsed);
   shift.lastTick = now;
   for (const machine of machines) {
     if (machine.drink) {
       const readyAt = machine.drink.startedAt + brewDuration(machine.drink);
       const overflowAt = readyAt + READY_WINDOW;
-      if (machine.state === MachineState.BREWING && readyAt < SHIFT_DURATION && shift.elapsed >= readyAt) {
+      if (machine.state === MachineState.BREWING && (practice || readyAt < SHIFT_DURATION) && shift.elapsed >= readyAt) {
         transitionMachine(machine, 'ready');
+        if (practice && machine.id === 0) practice.step = 'stop';
       }
-      if (machine.state === MachineState.READY && overflowAt < SHIFT_DURATION && shift.elapsed >= overflowAt) {
+      if (!practice && machine.state === MachineState.READY && overflowAt < SHIFT_DURATION && shift.elapsed >= overflowAt) {
         transitionMachine(machine, 'overflow');
       }
     }
     if (machine.feedback && shift.elapsed >= machine.feedback.until) machine.feedback = null;
   }
+  if (practice) return;
   if (shift.elapsed >= SHIFT_DURATION) {
     transitionShift('timeUp');
     return;
@@ -853,6 +904,10 @@ function renderMachine(machine) {
   machine.pourLabel.textContent = pourText;
   machine.pour.setAttribute('aria-label', `Machine ${machine.id + 1}: ${state === MachineState.READY ? 'Stop pouring' : 'Start pouring'}`);
   machine.drinkButton.disabled = !running || !drink;
+  if (practice) {
+    machine.pour.disabled = machine.id !== 0 || !['pour', 'stop'].includes(practice.step) || machine.pour.disabled;
+    machine.drinkButton.disabled = true;
+  }
   machine.cup.toggleAttribute('hidden', !drink);
   const recipe = drink ? drink.shots.flatMap((shots, index) => shots ? [`${flavors[index][0]} x${shots}`] : []) : [];
   const recipeKey = drink ? drink.shots.join(',') : '';
@@ -898,24 +953,29 @@ function renderOrderBoard() {
 function renderGame() {
   const running = shift.state === ShiftState.RUNNING;
   const finished = shift.state === ShiftState.FINISHED;
+  const practiceComplete = practice?.step === 'complete';
   document.body.classList.toggle('game-paused', !running);
-  document.getElementById('shift-overlay').hidden = running;
+  document.getElementById('shift-overlay').hidden = running && !practiceComplete;
   document.getElementById('results').hidden = !finished;
-  document.getElementById('overlay-title').textContent = {
+  document.getElementById('overlay-title').textContent = practiceComplete ? 'Order complete!' : {
     [ShiftState.NOT_STARTED]: 'Ready to brew?',
     [ShiftState.RUNNING]: '',
     [ShiftState.PAUSED]: 'Paused',
     [ShiftState.FINISHED]: 'Shift complete'
   }[shift.state];
-  screens.inert = !running;
-  toolbar.inert = !running;
+  screens.inert = !running || practiceComplete;
+  toolbar.inert = !running || practiceComplete;
   const remaining = Math.ceil((SHIFT_DURATION - shift.elapsed) / 1000);
-  document.getElementById('time').textContent = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  document.getElementById('time').textContent = practice ? 'Practice' : `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   document.getElementById('score').textContent = `Score: ${shift.score}`;
   document.getElementById('failures').textContent = `Failures: ${shift.failures}`;
-  startButton.hidden = shift.state !== ShiftState.NOT_STARTED && shift.state !== ShiftState.FINISHED;
+  startButton.hidden = !practiceComplete && shift.state !== ShiftState.NOT_STARTED && shift.state !== ShiftState.FINISHED;
   startButton.textContent = shift.state === ShiftState.FINISHED ? 'Play again' : 'Start shift';
-  shiftStatus.textContent = {
+  practiceButton.hidden = !practiceComplete && shift.state !== ShiftState.NOT_STARTED && shift.state !== ShiftState.FINISHED;
+  practiceButton.textContent = practiceComplete ? 'Practice again' : 'How to play';
+  shiftStatus.textContent = practiceComplete
+    ? 'Match the recipe exactly: doubles need two shots. Double-tap a cup to discard it. In a shift, stop pouring before it overflows!'
+    : {
     [ShiftState.NOT_STARTED]: 'Fill orders in two minutes. Double-tap cups to discard.',
     [ShiftState.RUNNING]: '',
     [ShiftState.PAUSED]: 'Your shift will resume automatically when you return.',
@@ -925,9 +985,36 @@ function renderGame() {
   machines.forEach(renderMachine);
   document.querySelectorAll('[data-flavor]').forEach(button => {
     const bank = Number(button.dataset.bank);
-    button.disabled = !running || (!flavorTarget(bank) && !freeMachine(bank));
+    button.disabled = !running || (!flavorTarget(bank) && !freeMachine(bank)) ||
+      (practice && (practice.step !== 'ingredient' || bank !== 0 || button.dataset.flavor !== '0'));
   });
+  renderPractice();
   syncAudio();
+}
+
+function renderPractice() {
+  const active = Boolean(practice && shift.state === ShiftState.RUNNING && practice.step !== 'complete');
+  game.classList.toggle('practicing', active);
+  practiceGuide.hidden = !active;
+  document.querySelectorAll('.practice-target').forEach(element => element.classList.remove('practice-target'));
+  if (!practice || !active) return;
+  const messages = {
+    order: 'This order needs one coffee. Tap the left arrow or swipe right to find a machine.',
+    ingredient: 'Tap the coffee bottle to add one shot.',
+    pour: 'Tap Pour above the cup to start brewing.',
+    brewing: 'Wait for the drink to be ready. Practice never overflows.',
+    stop: 'Ready! Tap Stop above the cup to serve the order.'
+  };
+  if (practiceMessage.textContent !== messages[practice.step]) practiceMessage.textContent = messages[practice.step];
+  const targets = {
+    order: previous,
+    ingredient: document.querySelector('.bar [data-flavor="0"]'),
+    pour: machines[0].pour,
+    stop: machines[0].pour
+  };
+  targets[practice.step]?.classList.add('practice-target');
+  previous.disabled = practice.step !== 'order';
+  next.disabled = true;
 }
 
 function renderNavigation(animate = true) {
@@ -947,11 +1034,14 @@ function renderNavigation(animate = true) {
 }
 
 function navigate(event) {
+  if (practice && (practice.step !== 'order' || event !== 'previous')) return;
   const nextScreen = navigationTransitions[screen][event];
   if (!nextScreen) throw new Error(`Invalid navigation event "${event}" in ${screen}`);
   screen = nextScreen;
+  if (practice && screen === Screen.BREW_LEFT) practice.step = 'ingredient';
   lastDrinkTap = null;
   renderNavigation();
+  if (practice) renderGame();
 }
 
 function activateControl(button, event) {
@@ -967,6 +1057,7 @@ function activateControl(button, event) {
     const machine = flavorTarget(bank) || freeMachine(bank);
     if (machine) {
       transitionMachine(machine, 'flavor', Number(button.dataset.flavor));
+      if (practice) practice.step = 'pour';
       playSound('tap');
     }
     lastDrinkTap = null;
@@ -974,7 +1065,9 @@ function activateControl(button, event) {
     const machine = machines[Number(button.dataset.machine)];
     if (button.dataset.action === 'pour') {
       if (machine.state === MachineState.ADDING || machine.state === MachineState.READY) {
+        const serving = machine.state === MachineState.READY;
         transitionMachine(machine, 'pour');
+        if (practice) practice.step = serving ? 'complete' : 'brewing';
         playSound('tap');
       }
       lastDrinkTap = null;
@@ -1006,12 +1099,34 @@ function syncLifecycle() {
 previous.addEventListener('click', () => navigate('previous'));
 next.addEventListener('click', () => navigate('next'));
 startButton.addEventListener('click', () => {
+  if (practice) {
+    practice = null;
+    transitionShift('reset');
+  }
   ensureAudio();
   transitionShift(shift.state === ShiftState.FINISHED ? 'playAgain' : 'start');
   playSound('tap');
   syncLifecycle();
 });
-document.getElementById('reset').addEventListener('click', () => transitionShift('reset'));
+practiceButton.addEventListener('click', () => {
+  if (practice) {
+    practice = null;
+    transitionShift('reset');
+  }
+  practice = { step: 'order' };
+  transitionShift(shift.state === ShiftState.FINISHED ? 'playAgain' : 'start');
+  syncLifecycle();
+});
+document.getElementById('practice-skip').addEventListener('click', () => {
+  practice = null;
+  transitionShift('reset');
+  renderNavigation(false);
+});
+document.getElementById('reset').addEventListener('click', () => {
+  practice = null;
+  transitionShift('reset');
+  renderNavigation(false);
+});
 document.addEventListener('visibilitychange', syncLifecycle);
 addEventListener('blur', () => { lifecycle.focused = false; syncLifecycle(); });
 addEventListener('focus', () => { lifecycle.focused = true; syncLifecycle(); });
@@ -1072,6 +1187,7 @@ game.addEventListener('click', event => {
 
 let audioContext;
 let brewingOscillator = null;
+let steamBuffer;
 let audioUnavailableReported = false;
 const soundSources = new Set();
 function stopSounds() {
@@ -1092,6 +1208,29 @@ function ensureAudio() {
 
 function playSound(kind) {
   if (!audioContext || shift.state === ShiftState.PAUSED) return;
+  if (kind === 'steam') {
+    const duration = .45;
+    if (!steamBuffer) {
+      steamBuffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * duration), audioContext.sampleRate);
+      const samples = steamBuffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    const source = audioContext.createBufferSource(), filter = audioContext.createBiquadFilter(), gain = audioContext.createGain();
+    const time = audioContext.currentTime;
+    source.buffer = steamBuffer;
+    filter.type = 'bandpass';
+    filter.frequency.value = 1800;
+    filter.Q.value = .6;
+    gain.gain.setValueAtTime(.0001, time);
+    gain.gain.exponentialRampToValueAtTime(.12, time + .03);
+    gain.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    source.connect(filter).connect(gain).connect(audioContext.destination);
+    soundSources.add(source);
+    source.onended = () => { soundSources.delete(source); source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    source.start(time);
+    source.stop(time + duration);
+    return;
+  }
   const notes = {
     tap: [[230, 0, .025]], success: [[523, 0, .1], [784, .1, .2]],
     failure: [[392, 0, .15], [294, .15, .2]], finished: [[523, 0, .15], [659, .15, .15], [784, .3, .3]]
